@@ -194,7 +194,9 @@ table.tbl{width:100%;border-collapse:collapse}
 .sync-b.spin svg{animation:sp .8s linear infinite}
 .kids{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line2)}
 .kids-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
-.kid-row{display:grid;grid-template-columns:1.6fr 1.2fr 1fr .8fr auto;gap:8px;align-items:center;margin-bottom:6px}
+.kid-row{display:grid;grid-template-columns:1.5fr 1.1fr .9fr .7fr .55fr .55fr .95fr auto;gap:6px;align-items:center;margin-bottom:6px}
+.room-ctl{margin:6px 0 10px;padding:10px 12px;border:1px dashed var(--line2);border-radius:10px}
+.stop-row{display:flex;align-items:center;gap:8px;margin-top:6px}.stop-row .inp{max-width:170px;padding:6px 8px;font-size:13px}
 .kid-row .inp{padding:6px 8px;font-size:13px}
 .calc .grid3{align-items:end}
 .calc-sec{padding:18px;margin-bottom:16px}
@@ -212,7 +214,16 @@ table.tbl{width:100%;border-collapse:collapse}
 .calc-total{display:flex;justify-content:space-between;align-items:center;direction:ltr;background:var(--navy);color:#fff;border-radius:8px;padding:12px 16px;margin-top:10px;font-weight:800}
 .calc-total .amt{font-size:24px;color:var(--amber)}
 .calc-note{margin-top:12px;padding:10px 14px;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;color:#92400e;font-size:13px;line-height:1.8}
+.occ-box{cursor:pointer}.occ-box.on{border-color:var(--navy);box-shadow:0 0 0 2px var(--navy) inset}.occ-box.off{opacity:.55;cursor:not-allowed}.occ-box input{vertical-align:middle}
 .calc-note div:first-child{direction:ltr;text-align:left;font-weight:700}
+.calc-room{border-inline-start:4px solid var(--navy)}
+.calc-h3{margin:4px 0 10px;font-size:15px;font-weight:800}
+.calc-h4{margin:14px 0 8px;font-size:13.5px;font-weight:800}
+.nights-box{border:1px solid var(--line);border-radius:10px;padding:9px 12px;background:#f1f5f9;font-weight:800;min-height:38px}
+.calc-tbl tr.rm td{background:#0f2a43;color:#fff;font-weight:800}
+.calc-tbl tr.seg td{background:#e2e8f0;font-weight:700;font-size:12.5px}
+.calc-tbl tr.sub td{background:#f1f5f9;font-weight:800}
+.calc-err-h{margin-top:12px;font-weight:800;color:#991b1b}
 .calc-err{background:var(--red-bg);border:1px solid #fecaca;color:#991b1b;border-radius:8px;padding:8px 12px;margin-top:8px;font-size:13px;font-weight:600}
 .lang{display:inline-flex;border:1px solid #475569;border-radius:8px;overflow:hidden;flex:none}
 .lang button{background:transparent;border:0;color:#cbd5e1;padding:5px 10px;white-space:nowrap;font-weight:700;font-size:12.5px;line-height:1.4}
@@ -364,10 +375,19 @@ function norm(d) {
   const rooms = [];
   (d.rooms || []).forEach((r) => {
     const periods = [];
-    const kids = (r.children || []).slice(0, 10).map((c) => ({
-      label: t1(c.label).slice(0, 80), mode: KID_MODES.some((m) => m[0] === c.mode) ? c.mode : 'pct',
-      base: KID_BASES.some((m) => m[0] === c.base) ? c.base : 'double', max: Math.max(0, Math.min(20, parseInt(c.max, 10) || 0))
-    }));
+    const kids = (r.children || []).slice(0, 10).map((c) => {
+      const k = {
+        label: t1(c.label).slice(0, 80), mode: KID_MODES.some((m) => m[0] === c.mode) ? c.mode : 'pct',
+        base: KID_BASES.some((m) => m[0] === c.base) ? c.base : 'double', max: Math.max(0, Math.min(20, parseInt(c.max, 10) || 0))
+      };
+      const af = ageStr(c.ageFrom), at = ageStr(c.ageTo);
+      if (af !== '') k.ageFrom = af;
+      if (at !== '') k.ageTo = at;
+      if (['1', '2', '3'].indexOf(String(c.pos)) >= 0) k.pos = String(c.pos);
+      return k;
+    });
+    const stops = [];
+    (r.stopSales || []).slice(0, 40).forEach((s) => { const f = t1(s && s.from), t = t1(s && s.to); if (f && t) stops.push({ from: f, to: t }); });
     (r.periods || []).forEach((p) => {
       const q = { from: t1(p.from), to: t1(p.to), single: pr(p.single), double: pr(p.double), triple: pr(p.triple) };
       if (kids.length) { const ch = kids.map((k, i) => numOnly((p.ch || [])[i])); if (ch.some((x) => x !== '')) q.ch = ch; }
@@ -375,7 +395,10 @@ function norm(d) {
     });
     const room = { typeEn: t1(r.typeEn), typeAr: t1(r.typeAr), basis: t1(r.basis), periods: periods };
     if (kids.length) room.children = kids;
-    if (room.typeEn || room.typeAr || room.basis || periods.length || kids.length) rooms.push(room);
+    const maxA = Math.max(0, Math.min(10, parseInt(r.maxAdults, 10) || 0)); if (maxA) room.maxAdults = maxA;
+    const maxC = Math.max(0, Math.min(10, parseInt(r.maxChildren, 10) || 0)); if (maxC) room.maxChildren = maxC;
+    if (stops.length) room.stopSales = stops;
+    if (room.typeEn || room.typeAr || room.basis || periods.length || kids.length || stops.length) rooms.push(room);
   });
   const sections = [];
   (d.sections || []).forEach((s) => {
@@ -384,18 +407,44 @@ function norm(d) {
     if (SEC_COLORS.some((c) => c[0] === s.color)) sec.color = s.color;
     if (sec.title || items.length) sections.push(sec);
   });
-  return {
+  const out = {
     nameEn: t1(d.nameEn), nameAr: t1(d.nameAr), subtitle: t1(d.subtitle),
     stars: Math.max(0, Math.min(5, parseInt(d.stars, 10) || 0)),
     bannerText: t1(d.bannerText), bannerColor: COLORS.some((c) => c[0] === d.bannerColor) ? d.bannerColor : 'sky',
     caseByCase: d.caseByCase === true, caseByCaseText: t1(d.caseByCaseText), rooms: rooms, sections: sections
   };
+  if (d.adultOnly === true) out.adultOnly = true;
+  return out;
 }
+// سن الطفل: رقم من 0 لـ 17.99 (نفس منطق السيرفر بالظبط)
+function ageStr(v) {
+  const s = numOnly(v);
+  if (s === '') return '';
+  const n = parseFloat(s);
+  if (isNaN(n)) return '';
+  return String(Math.max(0, Math.min(17.99, n)));
+}
+// فترات سعر متداخلة في نفس نوع الغرفة (تحذير للمحرر)
+function overlapsOf(room) {
+  const ps = (room.periods || []).map((p, i) => ({ i: i, f: p.from || p.to || '', t: p.to || p.from || '' })).filter((x) => x.f);
+  const out = [];
+  for (let i = 0; i < ps.length; i++) for (let j = i + 1; j < ps.length; j++) {
+    if (ps[i].f <= ps[j].t && ps[j].f <= ps[i].t) out.push([ps[i].i + 1, ps[j].i + 1]);
+  }
+  return out;
+}
+function hotelOverlaps(h) {
+  const d = norm(h.data), out = [];
+  d.rooms.forEach((r) => { if (overlapsOf(r).length) out.push((r.typeEn || r.typeAr || 'غرفة') + (r.basis ? ' · ' + r.basis : '')); });
+  return out;
+}
+const HOTEL_JSON_MAX = 40000;
+const hotelSize = (h) => JSON.stringify(norm(h.data)).length;
 const sigOf = (h) => JSON.stringify([h.regionId, norm(h.data)]);
 const hname = (h) => { const d = norm(h.data); return d.nameEn || d.nameAr || ''; };
 
 function emptyPeriod() { return { from: '', to: '', single: '', double: '', triple: '' }; }
-function emptyRoom() { return { typeEn: '', typeAr: '', basis: '', periods: [emptyPeriod()], children: [] }; }
+function emptyRoom() { return { typeEn: '', typeAr: '', basis: '', periods: [emptyPeriod()], children: [], stopSales: [] }; }
 function newHotelData() {
   return {
     nameEn: '', nameAr: '', subtitle: '', stars: 5, bannerText: '', bannerColor: 'sky',
@@ -517,7 +566,7 @@ function visibleTabs() {
   const t = [];
   if (canEdit()) t.push({ id: 'hotels', label: 'فنادق' });
   t.push({ id: 'reports', label: 'تقارير' });
-  t.push({ id: 'calc', label: 'الحاسبة' });
+  t.push({ id: 'calc', label: 'حاسبة أسعار' });
   if (isAdmin()) { t.push({ id: 'logs', label: 'السجل' }); t.push({ id: 'users', label: 'مستخدمين' }); }
   return t;
 }
@@ -649,6 +698,7 @@ function refreshChrome() {
     renderList(); renderChips(); updateSaveBtn();
     const h = selectedHotel(), t = $('#edTitle');
     if (h && t) t.textContent = hname(h) || 'فندق جديد';
+    const m = $('#szMeter'); if (h && m) m.innerHTML = sizeMeterHtml(h);
   });
 }
 
@@ -662,7 +712,7 @@ function fld(label, path, val, o) {
 function editorHtml(h) {
   const d = h.data;
   d.rooms = d.rooms || []; d.sections = d.sections || [];
-  d.rooms.forEach((r) => { r.periods = r.periods || []; r.children = r.children || []; r.periods.forEach((p) => { p.ch = p.ch || []; }); });
+  d.rooms.forEach((r) => { r.periods = r.periods || []; r.children = r.children || []; r.stopSales = r.stopSales || []; r.periods.forEach((p) => { p.ch = p.ch || []; }); });
   const regionOpts = S.regions.map((r) => '<option value="' + esc(r.id) + '"' + (r.id === h.regionId ? ' selected' : '') + '>' + esc(r.name) + '</option>').join('');
   const starOpts = [5, 4, 3, 2, 1, 0].map((n) => '<option value="' + n + '"' + (Number(d.stars) === n ? ' selected' : '') + '>' + (n ? n + ' ★' : 'بدون') + '</option>').join('');
   const colorOpts = COLORS.map((c) => '<option value="' + c[0] + '"' + (d.bannerColor === c[0] ? ' selected' : '') + '>' + c[1] + '</option>').join('');
@@ -671,6 +721,7 @@ function editorHtml(h) {
     '<button class="btn-ghost" data-act="revertHotel">' + (h.isNew ? 'إلغاء الفندق الجديد' : 'تراجع عن تعديلات هذا الفندق') + '</button>' +
     '<button class="btn-danger" data-act="delHotel">' + icon('trash', 15) + ' حذف الفندق</button></div></div>';
   if (!h.isNew && h.updatedBy) html += '<div class="meta-line">آخر تعديل محفوظ بواسطة <b dir="ltr">' + esc(h.updatedBy) + '</b></div>';
+  html += '<div class="meta-line" id="szMeter">' + sizeMeterHtml(h) + '</div>';
 
   html += '<div class="ecard"><h4>بيانات الفندق</h4><div class="grid2">' +
     fld('اسم الفندق (English)', 'data.nameEn', d.nameEn, { max: 150, dir: 'ltr', ph: 'Regency Plaza Aqua Park 5*' }) +
@@ -681,7 +732,8 @@ function editorHtml(h) {
     fld('شريط التصنيف (اتركه فاضي لو مش محتاجه)', 'data.bannerText', d.bannerText, { max: 80, dir: 'auto', ph: 'FAMILIES ONLY' }) +
     '<label class="f"><span>لون الشريط</span><select data-bind="data.bannerColor">' + colorOpts + '</select></label></div>' +
     '<label class="chk"><input type="checkbox" data-bind="data.caseByCase"' + (d.caseByCase ? ' checked' : '') + '> السعر Case By Case (بدون جدول أسعار في التقرير)</label>' +
-    fld('النص اللي يظهر بدل الجدول', 'data.caseByCaseText', d.caseByCaseText, { max: 150, dir: 'auto', dis: !d.caseByCase }) + '</div>';
+    fld('النص اللي يظهر بدل الجدول', 'data.caseByCaseText', d.caseByCaseText, { max: 150, dir: 'auto', dis: !d.caseByCase }) +
+    '<label class="chk"><input type="checkbox" data-bind="data.adultOnly"' + (d.adultOnly ? ' checked' : '') + '> فندق للكبار فقط (الحاسبة بترفض أي أطفال)</label></div>';
 
   html += '<div class="ecard"><h4><span>الغرف والأسعار</span><button class="btn-light" data-act="addRoom">' + icon('plus', 15) + ' نوع غرفة</button></h4>' +
     '<datalist id="basisList">' + BASIS.map((b) => '<option value="' + b + '">').join('') + '</datalist>';
@@ -692,7 +744,8 @@ function editorHtml(h) {
       '<div class="grid3">' + fld('Type of Room', 'data.rooms.' + ri + '.typeEn', r.typeEn, { max: 100, dir: 'ltr', ph: 'Standard Room' }) +
       fld('نوع الغرفة (عربي)', 'data.rooms.' + ri + '.typeAr', r.typeAr, { max: 100 }) +
       fld('Basis', 'data.rooms.' + ri + '.basis', r.basis, { max: 100, dir: 'ltr', list: 'basisList', ph: 'Soft All Inclusive' }) + '</div>' +
-      '<table class="ptable"><thead><tr><th>من</th><th>إلى</th><th>Single $</th><th>Double P/P $</th><th>Triple P/P $</th><th></th></tr></thead><tbody>';
+      roomControlsHtml(r, ri) + overlapWarnHtml(r) +
+      '<div class="hint" style="margin:4px 0 6px">الأسعار هنا = <b>سعر الفرد في الليلة</b>. الحاسبة بتضربها في عدد أفراد الغرفة: Single × 1، Double × 2، Triple × 3.</div>' + '<table class="ptable"><thead><tr><th>من</th><th>إلى</th><th>Single $</th><th>Double P/P $</th><th>Triple P/P $</th><th></th></tr></thead><tbody>';
     r.periods.forEach((p, pi) => {
       const b = 'data.rooms.' + ri + '.periods.' + pi + '.';
       html += '<tr><td><input class="inp" type="date" dir="ltr" data-bind="' + b + 'from" value="' + esc(p.from) + '"></td>' +
@@ -725,18 +778,45 @@ function editorHtml(h) {
   return html;
 }
 
+function sizeMeterHtml(h) {
+  const n = hotelSize(h), pct = Math.round(n * 100 / HOTEL_JSON_MAX);
+  return 'حجم بيانات الفندق: <b dir="ltr" style="' + (pct >= 85 ? 'color:#b91c1c' : '') + '">' + n.toLocaleString('en-US') + ' / ' + HOTEL_JSON_MAX.toLocaleString('en-US') + '</b> حرف (' + pct + '%)' +
+    (pct >= 85 ? ' — قرّبت من الحد، اختصر النصوص' : '');
+}
+function overlapWarnHtml(r) {
+  const o = overlapsOf(r);
+  return o.length ? '<div class="calc-err" style="margin:0 0 8px">فيه فترات أسعار متداخلة (الصف ' + o.map((x) => x[0] + ' و ' + x[1]).join(' ، ') + '). الحاسبة هترفض الليالي دي لحد ما تتصلّح.</div>' : '';
+}
+function roomControlsHtml(r, ri) {
+  const b = 'data.rooms.' + ri + '.';
+  let h = '<div class="room-ctl"><div class="grid3">' +
+    '<label class="f"><span>أقصى عدد بالغين (اختياري)</span><input class="inp" type="number" min="0" max="10" dir="ltr" data-type="int" data-bind="' + b + 'maxAdults" value="' + (r.maxAdults || '') + '" placeholder="بدون حد"></label>' +
+    '<label class="f"><span>أقصى عدد أطفال (اختياري)</span><input class="inp" type="number" min="0" max="10" dir="ltr" data-type="int" data-bind="' + b + 'maxChildren" value="' + (r.maxChildren || '') + '" placeholder="بدون حد"></label><div></div></div>' +
+    '<div class="kids-h" style="margin-top:6px"><b>Stop Sales (فترات مقفولة للبيع)</b><button class="btn-light" data-act="addStop" data-ri="' + ri + '">' + icon('plus', 14) + ' فترة Stop Sale</button></div>';
+  if (!r.stopSales.length) return h + '<div class="muted small">مفيش. الحاسبة بترفض أي إقامة بتعدّي على الفترات اللي تضيفها هنا.</div></div>';
+  r.stopSales.forEach((s, si) => {
+    h += '<div class="stop-row"><span class="muted small">من</span><input class="inp" type="date" dir="ltr" data-bind="' + b + 'stopSales.' + si + '.from" value="' + esc(s.from) + '">' +
+      '<span class="muted small">إلى</span><input class="inp" type="date" dir="ltr" data-bind="' + b + 'stopSales.' + si + '.to" value="' + esc(s.to) + '">' +
+      '<button class="icon-btn danger" data-act="delStop" data-ri="' + ri + '" data-si="' + si + '" title="حذف">' + icon('x', 15) + '</button></div>';
+  });
+  return h + '</div>';
+}
+const KID_POS = [['', 'أي طفل'], ['1', 'الطفل الأول'], ['2', 'الطفل التاني'], ['3', 'الطفل التالت']];
 const optsHtml = (list, cur) => list.map((o) => '<option value="' + o[0] + '"' + (o[0] === cur ? ' selected' : '') + '>' + o[1] + '</option>').join('');
 function kidsHtml(r, ri) {
   const ch = r.children;
   let h = '<div class="kids"><div class="kids-h"><b>فئات الأطفال (بتظهر في الحاسبة)</b><button class="btn-light" data-act="addChild" data-ri="' + ri + '">' + icon('plus', 14) + ' فئة طفل</button></div>';
-  if (!ch.length) return h + '<div class="muted small">مفيش فئات أطفال. أضف فئة لو الفندق ليه سعر ثابت للأطفال (مثال: «2nd child 4–11.99» بنسبة 50% من Double P/P).</div></div>';
-  h += '<div class="kid-row muted small"><span>اسم الفئة (إنجليزي)</span><span>طريقة الحساب</span><span>النسبة من</span><span>أقصى عدد</span><span></span></div>';
+  if (!ch.length) return h + '<div class="muted small">مفيش فئات أطفال. أضف فئة لو الفندق ليه سعر ثابت للأطفال (مثال: «2nd child 4–11.99» بنسبة 50% من Double P/P). لو سجلت حدود السن أو الترتيب، الحاسبة بتسأل عن عمر كل طفل وتختار الفئة تلقائي.</div></div>';
+  h += '<div class="kid-row muted small"><span>اسم الفئة (إنجليزي)</span><span>طريقة الحساب</span><span>النسبة من</span><span>أقصى عدد</span><span>من سن</span><span>إلى سن</span><span>ترتيب الطفل</span><span></span></div>';
   ch.forEach((c, ci) => {
     const b = 'data.rooms.' + ri + '.children.' + ci + '.';
     h += '<div class="kid-row"><input class="inp" dir="ltr" maxlength="80" data-bind="' + b + 'label" value="' + esc(c.label) + '" placeholder="e.g. 2nd child 4–11.99">' +
       '<select class="inp" data-bind="' + b + 'mode">' + optsHtml(KID_MODES, c.mode) + '</select>' +
       (c.mode === 'pct' ? '<select class="inp" data-bind="' + b + 'base">' + optsHtml(KID_BASES, c.base) + '</select>' : '<span></span>') +
       '<input class="inp" type="number" min="0" max="20" data-type="int" data-bind="' + b + 'max" value="' + (c.max || '') + '" placeholder="بدون حد">' +
+      '<input class="inp" dir="ltr" inputmode="decimal" data-type="num" maxlength="5" data-bind="' + b + 'ageFrom" value="' + esc(c.ageFrom || '') + '" placeholder="0">' +
+      '<input class="inp" dir="ltr" inputmode="decimal" data-type="num" maxlength="5" data-bind="' + b + 'ageTo" value="' + esc(c.ageTo || '') + '" placeholder="11.99">' +
+      '<select class="inp" data-bind="' + b + 'pos">' + optsHtml(KID_POS, String(c.pos || '')) + '</select>' +
       '<button class="icon-btn danger" data-act="delChild" data-ri="' + ri + '" data-ci="' + ci + '" title="حذف الفئة">' + icon('x', 15) + '</button></div>';
   });
   if (r.periods.length) {
@@ -774,7 +854,7 @@ function onBind(e) {
   if (t.dataset.type === 'num') { const c = numOnly(v); if (c !== v) t.value = c; v = c; }
   if (t.dataset.type === 'price') { const c = String(v).replace(/\$/g, ''); if (c !== v) t.value = c; v = c; }
   setPath(h, path, v);
-  if (path === 'data.caseByCase' || /\.children\.\d+\.mode$/.test(path)) { renderEditor(); }
+  if (path === 'data.caseByCase' || /\.children\.\d+\.mode$/.test(path) || (e.type === 'change' && /\.periods\.\d+\.(from|to)$/.test(path))) { renderEditor(); }
   refreshChrome();
 }
 document.addEventListener('input', onBind);
@@ -853,7 +933,11 @@ async function saveAll() {
     const d = norm(h.data);
     if (!d.nameEn && !d.nameAr) { S.tab = 'hotels'; S.selected = h.id; render(); return toast('اكتب اسم الفندق قبل الحفظ', 'err'); }
     if (!h.regionId) { S.tab = 'hotels'; S.selected = h.id; render(); return toast('اختر منطقة الفندق «' + (d.nameEn || d.nameAr) + '» قبل الحفظ', 'err'); }
+    if (hotelSize(h) > HOTEL_JSON_MAX) { S.tab = 'hotels'; S.selected = h.id; render(); return toast('بيانات الفندق «' + (d.nameEn || d.nameAr) + '» أكبر من الحد المسموح (' + HOTEL_JSON_MAX + ' حرف). قلّل النصوص أو الفئات', 'err'); }
   }
+  const ovl = [];
+  p.upserts.forEach((h) => { const o = hotelOverlaps(h); if (o.length) ovl.push('• ' + hname(h) + ' ← ' + o.join(' ، ')); });
+  if (ovl.length && !confirm('تحذير: فيه فترات أسعار متداخلة في:\n' + ovl.join('\n') + '\n\nالحاسبة هترفض الليالي المتداخلة. تحفظ برضه؟')) return;
   const ops = [];
   p.upserts.forEach((h) => ops.push(h.isNew
     ? { type: 'hotel.upsert', tempId: h.id, regionId: h.regionId, data: h.data }
@@ -1121,9 +1205,159 @@ const RATE_KEYS = [['single', 'Single'], ['double', 'Double P/P'], ['triple', 'T
 const NOTE_EN = 'Note: These prices do not include Sea View, gala dinners, or any other extras.';
 const NOTE_AR = 'ملحوظة: هذه الأسعار لا تشمل Sea View ولا الحفلات ولا أي إضافات أخرى.';
 
-const C = { region: 'all', hotelId: '', type: '', basis: '', pi: '', nights: '', adults: { single: 0, double: 0, triple: 0 }, kids: {} };
+/* ENGINE:BEGIN */
+// محرك حساب الأسعار (دالة نقية بدون DOM) — بيتختبر في Node. كل القواعد جاية من بيانات الفندق اللي المحرر دخلها.
+const ENG_RATES = [['single', 'Single'], ['double', 'Double P/P'], ['triple', 'Triple P/P']];
+// الأسعار المسجلة = سعر الفرد في الليلة. كل غرفة ليها إشغال: Single = فرد، Double = فردين، Triple = 3 أفراد
+const ENG_OCC = { single: 1, double: 2, triple: 3 };
+const ENG_OCC_NAME = { single: 'Single room', double: 'Double room', triple: 'Triple room' };
+const engNum = (v) => { const x = String(v == null ? '' : v).replace(/[$,\s]/g, ''); return /^\d+(\.\d+)?$/.test(x) ? parseFloat(x) : NaN; };
+const engMs = (s) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) : NaN; };
+const engDmy = (s) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); return m ? m[3] + '/' + m[2] + '/' + m[1].slice(2) : String(s || ''); };
+const engHas = (v) => v !== undefined && v !== null && v !== '';
+const engCents = (x) => Math.round(x * 100 + 1e-9);
+function engCovers(p, day) {
+  const f = p.from || '', t = p.to || '';
+  if (f && t) return f <= day && day <= t;
+  const one = f || t; return !!one && one === day;
+}
+const engAgeCat = (c) => engHas(c.ageFrom) || engHas(c.ageTo) || engHas(c.pos);
+// الغرفة بتشتغل «بالسن» لو أي فئة ليها حدود سن أو ترتيب، أو لو مفيش فئات خالص (فأي طفل = محتاج مراجعة)
+const engIsAgeMode = (room) => { const c = (room && room.children) || []; return c.length === 0 || c.some(engAgeCat); };
+
+// بتوزّع الأطفال (الأكبر = الأول) على الفئات حسب السن والترتيب وأقصى عدد
+function engAssign(cats, ages) {
+  const sorted = ages.slice().sort((a, b) => b - a), used = cats.map(() => 0), assign = [], errs = [];
+  sorted.forEach((age, i) => {
+    const pos = i + 1; let hit = -1;
+    for (let ci = 0; ci < cats.length && hit < 0; ci++) {
+      const c = cats[ci];
+      if (!engAgeCat(c)) continue;
+      if (engHas(c.ageFrom) && age < parseFloat(c.ageFrom)) continue;
+      if (engHas(c.ageTo) && age > parseFloat(c.ageTo)) continue;
+      if (engHas(c.pos) && Number(c.pos) !== pos) continue;
+      if (c.max && used[ci] >= c.max) continue;
+      hit = ci;
+    }
+    if (hit < 0) errs.push('الطفل رقم ' + pos + ' (عمر ' + age + ') مالوش فئة مطابقة في بيانات الفندق — محتاج مراجعة');
+    else { used[hit]++; assign.push({ ci: hit, age: age, pos: pos }); }
+  });
+  return { assign: assign, errs: errs };
+}
+
+// سعر الطفل لليلة الواحدة في فترة معينة (بالدولار) أو NaN لو الرقم مش متسجل
+function engKidUnit(c, p, ci) {
+  if (c.mode === 'free') return 0;
+  const v = engNum((p.ch || [])[ci]);
+  if (c.mode === 'fixed') return v;
+  return engNum(p[c.base]) * v / 100;
+}
+
+function engRoom(hotel, g, gi, days) {
+  const out = { gi: gi, errors: [], segments: [], totalCents: 0, adults: 0, kids: 0, room: null };
+  const err = (m) => { if (out.errors.indexOf(m) < 0) out.errors.push(m); };
+  const room = (hotel.rooms || [])[g.ri];
+  if (!room) { err('اختار نوع الغرفة والـ Basis'); return out; }
+  out.room = room;
+  const occ = ENG_OCC[g.occ] ? g.occ : '';
+  const adults = occ ? ENG_OCC[occ] : 0;
+  out.adults = adults; out.occ = occ;
+  if (!occ) err('اختار إشغال الغرفة (Single / Double / Triple)');
+
+  const cats = room.children || [];
+  let assigned = [], legacy = [], kids = 0, kidsOk = true;
+  if (engIsAgeMode(room)) {
+    const ages = (g.ages || []).slice(0, 10);
+    kids = ages.length;
+    if (ages.some((a) => !isFinite(a) || a < 0 || a >= 18)) { err('اكتب عمر كل طفل (من 0 لـ 17.99)'); kidsOk = false; }
+    else if (kids && !cats.length) { err('سياسة الأطفال غير مسجلة لنوع الغرفة ده في بيانات الفندق — محتاج مراجعة'); kidsOk = false; }
+    else if (kids) { const r = engAssign(cats, ages); r.errs.forEach(err); assigned = r.assign; if (r.errs.length) kidsOk = false; }
+  } else {
+    cats.forEach((c, ci) => {
+      const q = Math.max(0, parseInt((g.kids || {})[ci], 10) || 0); if (!q) return;
+      kids += q;
+      if (c.max && q > c.max) { err('«' + (c.label || 'Child') + '»: أقصى عدد ' + c.max); kidsOk = false; }
+      legacy.push({ ci: ci, q: q });
+    });
+  }
+  out.kids = kids;
+  if (hotel.adultOnly && kids) err('الفندق ده للكبار فقط — مفيش أطفال');
+  if (room.maxAdults && adults > room.maxAdults) err('عدد البالغين (' + adults + ') أكتر من أقصى سعة للغرفة (' + room.maxAdults + ')');
+  if (room.maxChildren && kids > room.maxChildren) err('عدد الأطفال (' + kids + ') أكتر من أقصى سعة للغرفة (' + room.maxChildren + ')');
+
+  // ليلة ليلة: كل ليلة بسعر الفترة اللي بتقع فيها
+  const stops = room.stopSales || [], periods = room.periods || [];
+  const stopN = [], missN = [], overN = [], segs = [];
+  days.forEach((d) => {
+    if (stops.some((s) => s.from <= d && d <= s.to)) { stopN.push(d); return; }
+    const m = periods.filter((p) => engCovers(p, d));
+    if (!m.length) { missN.push(d); return; }
+    if (m.length > 1) { overN.push(d); return; }
+    let s = segs[segs.length - 1];
+    if (!s || s.p !== m[0]) { s = { p: m[0], from: d, to: d, nights: 0 }; segs.push(s); }
+    s.to = d; s.nights++;
+  });
+  if (stopN.length) err('الغرفة مقفولة للبيع (Stop Sale) في ' + stopN.length + ' ليلة، أولها ' + engDmy(stopN[0]));
+  if (missN.length) err('مفيش سعر مسجل في بيانات الفندق لـ ' + missN.length + ' ليلة، أولها ' + engDmy(missN[0]));
+  if (overN.length) err('فترات أسعار متداخلة في ' + overN.length + ' ليلة، أولها ' + engDmy(overN[0]) + ' — راجع بيانات الفندق');
+
+  segs.forEach((s) => {
+    const seg = { from: s.from, to: s.to, nights: s.nights, items: [], cents: 0 }, p = s.p;
+    const where = engDmy(s.from) + ' – ' + engDmy(s.to);
+    const add = (name, qty, rate, free) => {
+      const unit = engCents(rate) / 100, cents = engCents(qty * unit * s.nights);
+      seg.items.push({ name: name, qty: qty, rate: unit, nights: s.nights, cents: cents, free: !!free }); seg.cents += cents;
+    };
+    if (occ) {
+      const r = engNum(p[occ]);
+      if (isNaN(r)) err('سعر ' + ENG_OCC_NAME[occ] + ' مش متاح في فترة ' + where);
+      else add(ENG_OCC_NAME[occ] + ' · ' + adults + ' pax (rate per person)', adults, r, false);
+    }
+    if (kidsOk) {
+      assigned.forEach((a) => {
+        const c = cats[a.ci], u = engKidUnit(c, p, a.ci);
+        if (isNaN(u)) err('سعر فئة «' + (c.label || 'Child') + '» مش متسجل في فترة ' + where); else add((c.label || 'Child ' + (a.ci + 1)) + ' · age ' + a.age, 1, u, c.mode === 'free' || u === 0);
+      });
+      legacy.forEach((l) => {
+        const c = cats[l.ci], u = engKidUnit(c, p, l.ci);
+        if (isNaN(u)) err('سعر فئة «' + (c.label || 'Child') + '» مش متسجل في فترة ' + where); else add(c.label || 'Child ' + (l.ci + 1), l.q, u, c.mode === 'free' || u === 0);
+      });
+    }
+    out.segments.push(seg); out.totalCents += seg.cents;
+  });
+  if (out.errors.length) out.totalCents = 0;
+  return out;
+}
+
+// req = { checkIn, checkOut, rooms: [{ ri, occ:'single'|'double'|'triple', ages:[], kids:{ci:q} }] } — كل عنصر = غرفة واحدة
+function engQuote(hotel, req) {
+  const res = { errors: [], rooms: [], nights: 0, days: [], totalCents: 0, total: 0, ok: false };
+  const a = engMs(req.checkIn), b = engMs(req.checkOut);
+  if (isNaN(a) || isNaN(b)) { res.errors.push('اختار تاريخ الوصول وتاريخ المغادرة'); return res; }
+  if (b <= a) { res.errors.push('تاريخ المغادرة لازم يكون بعد تاريخ الوصول'); return res; }
+  res.nights = Math.round((b - a) / 86400000);
+  if (res.nights > 366) { res.errors.push('أقصى مدة إقامة 366 ليلة'); return res; }
+  for (let t = a; t < b; t += 86400000) res.days.push(new Date(t).toISOString().slice(0, 10));
+  const rooms = req.rooms || [];
+  if (!rooms.length) { res.errors.push('أضف غرفة واحدة على الأقل'); return res; }
+  rooms.forEach((g, gi) => {
+    const r = engRoom(hotel, g, gi, res.days);
+    res.rooms.push(r);
+    r.errors.forEach((m) => res.errors.push(rooms.length > 1 ? 'الغرفة ' + (gi + 1) + ': ' + m : m));
+    res.totalCents += r.totalCents;
+  });
+  if (res.errors.length) res.totalCents = 0;
+  res.total = res.totalCents / 100;
+  res.ok = !res.errors.length;
+  return res;
+}
+/* ENGINE:END */
+
+const newCR = () => ({ type: '', basis: '', occ: '', nKids: 0, ages: [], kids: {} });
+const C = { region: 'all', hotelId: '', checkIn: '', checkOut: '', rooms: [newCR()] };
 const roomTypeOf = (r) => r.typeEn || r.typeAr || '—';
 const roomBasisOf = (r) => r.basis || '—';
+const uniq = (a) => Array.from(new Set(a));
 
 function calcHotels() {
   return S.hotels.filter((h) => (C.region === 'all' || h.regionId === C.region) && hname(h)).map((h) => ({ h: h, d: norm(h.data) }))
@@ -1134,86 +1368,88 @@ function calcHotels() {
 function calcCtx() {
   const hotels = calcHotels();
   const hx = hotels.find((x) => x.h.id === C.hotelId) || null;
-  if (!hx) { C.hotelId = ''; }
-  const rooms = hx ? hx.d.rooms.filter((r) => r.periods.length) : [];
-  const types = Array.from(new Set(rooms.map(roomTypeOf)));
-  if (!types.includes(C.type)) C.type = types.length === 1 ? types[0] : '';
-  const ofType = rooms.filter((r) => roomTypeOf(r) === C.type);
-  const bases = Array.from(new Set(ofType.map(roomBasisOf)));
-  if (!bases.includes(C.basis)) C.basis = bases.length === 1 ? bases[0] : '';
-  const room = ofType.find((r) => roomBasisOf(r) === C.basis) || null;
-  const periods = room ? room.periods : [];
-  if (C.pi === '' && periods.length === 1) C.pi = 0;
-  if (C.pi !== '' && !periods[C.pi]) C.pi = '';
-  const period = C.pi === '' ? null : periods[C.pi];
-  const autoNights = period ? periodDays(period) : 0;
-  const nights = C.nights === '' ? autoNights : C.nights;
-  return { hotels: hotels, hx: hx, types: types, bases: bases, room: room, periods: periods, period: period, nights: nights, autoNights: autoNights };
-}
-
-function childUnit(c, p, ci) {
-  const v = numOf((p.ch || [])[ci]);
-  if (c.mode === 'free') return 0;
-  if (c.mode === 'fixed') return v;
-  return numOf(p[c.base]) * v / 100;
-}
-
-function calcCompute(x) {
-  const p = x.period, n = x.nights, lines = [], errs = [];
-  let total = 0, adults = 0;
-  RATE_KEYS.forEach((k) => {
-    const q = C.adults[k[0]] || 0; if (!q) return;
-    adults += q;
-    const r = numOf(p[k[0]]);
-    if (isNaN(r)) { errs.push('سعر ' + k[1] + ' مش متاح في الفترة دي'); return; }
-    const amt = q * r * n; total += amt; lines.push({ name: k[1] + ' (adult)', q: q, u: r, n: n, amt: amt });
+  if (!hx) C.hotelId = '';
+  const priced = hx ? hx.d.rooms.map((r, i) => ({ r: r, i: i })).filter((x) => x.r.periods.length) : [];
+  const types = uniq(priced.map((x) => roomTypeOf(x.r)));
+  const rooms = C.rooms.map((cr) => {
+    if (!types.includes(cr.type)) cr.type = types.length === 1 ? types[0] : '';
+    const ofType = priced.filter((x) => roomTypeOf(x.r) === cr.type);
+    const bases = uniq(ofType.map((x) => roomBasisOf(x.r)));
+    if (!bases.includes(cr.basis)) cr.basis = bases.length === 1 ? bases[0] : '';
+    const hit = ofType.find((x) => roomBasisOf(x.r) === cr.basis) || null;
+    return { cr: cr, bases: bases, ri: hit ? hit.i : -1, room: hit ? hit.r : null };
   });
-  (x.room.children || []).forEach((c, ci) => {
-    const q = C.kids[ci] || 0; if (!q) return;
-    const u = childUnit(c, p, ci);
-    if (isNaN(u)) { errs.push('سعر «' + (c.label || 'Child ' + (ci + 1)) + '» مش متسجل في الفترة دي'); return; }
-    const amt = q * u * n; total += amt; lines.push({ name: c.label || 'Child ' + (ci + 1), q: q, u: u, n: n, amt: amt, free: c.mode === 'free' || u === 0 });
-  });
-  if (!adults) errs.push('اكتب عدد البالغين (واحد على الأقل)');
-  return { lines: lines, errs: errs, total: total, adults: adults };
+  const a = dayMs(C.checkIn), b = dayMs(C.checkOut);
+  const nights = !isNaN(a) && !isNaN(b) && b > a ? Math.round((b - a) / 86400000) : 0;
+  return { hotels: hotels, hx: hx, types: types, rooms: rooms, nights: nights };
 }
 
+const kidModeTxt = (c) => c.mode === 'free' ? 'Free' : c.mode === 'fixed' ? 'fixed $' : (c.base === 'single' ? 'Single' : c.base === 'triple' ? 'Triple P/P' : 'Double P/P') + ' %';
+function catSummary(c) {
+  const age = engHas(c.ageFrom) || engHas(c.ageTo) ? ' ' + (c.ageFrom || '0') + '–' + (c.ageTo || '17.99') : '';
+  const pos = c.pos ? ' (child #' + c.pos + ')' : '';
+  return (c.label || 'Child') + age + pos + ' → ' + kidModeTxt(c);
+}
+
+const OCC_NOTE = 'الأسعار المسجلة = سعر الفرد في الليلة. كل كارت = غرفة واحدة: Single = فرد، Double = فردين، Triple = 3 أفراد، والسيستم بيضرب السعر في عدد أفراد الغرفة. لو عندك أكتر من غرفة دوس «إضافة غرفة».';
 function selOpts(list, cur, ph) {
   return '<option value="">' + ph + '</option>' + list.map((o) => '<option value="' + esc(o[0]) + '"' + (String(o[0]) === String(cur) ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join('');
 }
 
+function roomCardHtml(x, gi, many, types) {
+  const cr = x.cr, room = x.room;
+  const sel = (f, list, cur, ph, dis) => '<select data-calc="' + f + '" data-gi="' + gi + '" dir="ltr"' + (dis ? ' disabled' : '') + '>' + selOpts(list, cur, ph) + '</select>';
+  let h = '<div class="card calc-sec calc-form calc-room noprint"><div class="room-head"><span>الغرفة ' + (gi + 1) + '</span>' +
+    (many ? '<button class="icon-btn danger" data-act="calcDelRoom" data-gi="' + gi + '" title="حذف الغرفة">' + icon('trash', 16) + '</button>' : '') + '</div>' +
+    '<div class="grid3"><label class="f"><span>نوع الغرفة (Type of Room)</span>' + sel('type', types.map((t) => [t, t]), cr.type, '— اختار —', false) + '</label>' +
+    '<label class="f"><span>نوع الإقامة (Basis)</span>' + sel('basis', x.bases.map((t) => [t, t]), cr.basis, '— اختار —', !cr.type) + '</label></div>';
+  if (!room) return h + '</div>';
+  const arr = C.checkIn ? room.periods.filter((p) => engCovers(p, C.checkIn)) : [];
+  const p0 = arr.length === 1 ? arr[0] : null;
+  h += '<div class="calc-note occ-note" style="margin:10px 0 0">' + esc(OCC_NOTE) + '</div>';
+  h += '<h4 class="calc-h4">إشغال الغرفة (Occupancy)' + (p0 ? ' <span class="muted small">(الأسعار المعروضة لليلة الوصول، وبتتغير حسب الفترة)</span>' : '') + '</h4><div class="grid3">' +
+    ENG_RATES.map((k) => {
+      const r = p0 ? engNum(p0[k[0]]) : NaN, n = ENG_OCC[k[0]], off = p0 && isNaN(r);
+      return '<label class="rate-box occ-box' + (cr.occ === k[0] ? ' on' : '') + (off ? ' off' : '') + '"><div class="rn"><input type="radio" name="occ' + gi + '" data-calc="occ" data-gi="' + gi + '" value="' + k[0] + '"' + (cr.occ === k[0] ? ' checked' : '') + (off ? ' disabled' : '') + '> ' + ENG_OCC_NAME[k[0]] + '</div>' +
+        '<div class="rp">' + n + (n === 1 ? ' فرد بالغ' : ' أفراد بالغين') + '</div>' +
+        '<div class="rp" dir="ltr">' + (p0 ? (off ? 'غير متاح' : usd(r) + ' × ' + n + ' = ' + usd(engCents(r) / 100 * n) + ' / night') : '&nbsp;') + '</div></label>';
+    }).join('') + '</div>';
+  const cats = room.children || [];
+  h += '<h4 class="calc-h4">الأطفال</h4>';
+  if (S.hotelAdultOnly) h += '<div class="muted">الفندق للكبار فقط.</div>';
+  else if (engIsAgeMode(room)) {
+    const maxK = Math.min(10, room.maxChildren || 10);
+    h += '<div class="grid3"><label class="f"><span>عدد الأطفال</span><select data-calc="nKids" data-gi="' + gi + '" dir="ltr">' +
+      Array.from({ length: maxK + 1 }, (_, i) => '<option value="' + i + '"' + (cr.nKids === i ? ' selected' : '') + '>' + i + '</option>').join('') + '</select></label></div>';
+    if (cr.nKids) h += '<div class="grid3" style="margin-top:8px">' + Array.from({ length: cr.nKids }, (_, i) =>
+      '<label class="f"><span>عمر الطفل ' + (i + 1) + '</span><input class="inp" type="number" min="0" max="17.99" step="0.01" dir="ltr" data-calcn="age:' + i + '" data-gi="' + gi + '" value="' + esc(cr.ages[i] == null ? '' : cr.ages[i]) + '" placeholder="مثلاً 7"></label>').join('') + '</div>';
+    h += '<div class="hint" style="margin-top:6px">' + (cats.length ? 'الفئات المسجلة: ' + cats.filter(engAgeCat).map((c) => esc(catSummary(c))).join(' · ') : 'سياسة الأطفال لنوع الغرفة ده غير مسجلة — لو فيه أطفال الحاسبة هتطلب مراجعة.') + '</div>';
+  } else {
+    h += '<div class="grid3">' + cats.map((c, ci) => {
+      const u = p0 ? engKidUnit(c, p0, ci) : NaN;
+      return '<div class="rate-box"><div class="rn" dir="ltr" style="text-align:right">' + esc(c.label || 'Child ' + (ci + 1)) + '</div><div class="rp">' +
+        (p0 ? (isNaN(u) ? 'السعر مش متسجل' : (u === 0 ? 'Free' : usd(u) + ' / child / night')) : '&nbsp;') + (c.max ? ' · max ' + c.max : '') + '</div>' +
+        '<input class="inp" type="number" min="0" max="' + (c.max || 20) + '" dir="ltr" data-calcn="kid:' + ci + '" data-gi="' + gi + '" value="' + (cr.kids[ci] || '') + '" placeholder="0"></div>';
+    }).join('') + '</div>';
+  }
+  return h + '</div>';
+}
+
 function viewCalc() {
   const x = calcCtx();
+  S.hotelAdultOnly = !!(x.hx && x.hx.d.adultOnly);
   const regionOpts = [['all', 'كل المناطق']].concat(S.regions.map((r) => [r.id, r.name]));
-  let html = '<div class="page-pad calc">' + brandStrip() + '<div class="page-head noprint"><h2>' + icon('building') + ' حاسبة الأسعار</h2></div>' +
-    '<div class="card calc-sec calc-form noprint"><h3>1) اختيار الفندق والإقامة</h3><div class="grid3">' +
+  let html = '<div class="page-pad calc">' + brandStrip() + '<div class="page-head noprint"><h2>' + icon('building') + ' حاسبة أسعار</h2></div>' +
+    '<div class="card calc-sec calc-form noprint"><h3>1) الفندق وتواريخ الإقامة</h3><div class="grid3">' +
     '<label class="f"><span>المنطقة</span><select data-calc="region">' + selOpts(regionOpts, C.region, 'كل المناطق').replace('<option value="">كل المناطق</option>', '') + '</select></label>' +
-    '<label class="f"><span>الفندق</span><select data-calc="hotel" dir="ltr">' + selOpts(x.hotels.map((y) => [y.h.id, y.d.nameEn || y.d.nameAr]), C.hotelId, '— اختار الفندق —') + '</select></label>' +
-    '<label class="f"><span>نوع الغرفة (Type of Room)</span><select data-calc="type" dir="ltr"' + (x.hx ? '' : ' disabled') + '>' + selOpts(x.types.map((t) => [t, t]), C.type, '— اختار —') + '</select></label>' +
-    '<label class="f"><span>نوع الإقامة (Basis)</span><select data-calc="basis" dir="ltr"' + (C.type ? '' : ' disabled') + '>' + selOpts(x.bases.map((t) => [t, t]), C.basis, '— اختار —') + '</select></label>' +
-    '<label class="f"><span>فترة التواريخ</span><select data-calc="pi" dir="ltr"' + (x.room ? '' : ' disabled') + '>' + selOpts(x.periods.map((p, i) => [i, periodLabel(p)]), C.pi, '— اختار —') + '</select></label>' +
-    '<label class="f"><span>عدد الليالي' + (x.period ? ' <span class="muted small">(الفترة كلها = ' + x.autoNights + ')</span>' : '') + '</span>' +
-    '<input class="inp" type="number" min="1" max="365" dir="ltr" data-calcn="nights" value="' + (x.period ? x.nights : '') + '"' + (x.period ? '' : ' disabled') + '></label>' +
+    '<label class="f"><span>الفندق</span><select data-calc="hotel" dir="ltr">' + selOpts(x.hotels.map((y) => [y.h.id, y.d.nameEn || y.d.nameAr]), C.hotelId, '— اختار الفندق —') + '</select></label><div></div>' +
+    '<label class="f"><span>تاريخ الوصول (Check-in)</span><input class="inp" type="date" dir="ltr" data-calc="checkIn" value="' + esc(C.checkIn) + '"' + (x.hx ? '' : ' disabled') + '></label>' +
+    '<label class="f"><span>تاريخ المغادرة (Check-out)</span><input class="inp" type="date" dir="ltr" data-calc="checkOut" value="' + esc(C.checkOut) + '" min="' + esc(C.checkIn) + '"' + (x.hx ? '' : ' disabled') + '></label>' +
+    '<div class="f"><span>عدد الليالي</span><div class="nights-box" dir="ltr">' + (x.nights || '—') + '</div></div>' +
     '</div>' + (!x.hotels.length ? '<div class="infobox">مفيش فنادق ليها أسعار في الاختيار ده.</div>' : '') + '</div>';
-
-  if (x.period) {
-    html += '<div class="card calc-sec calc-form noprint"><h3>2) البالغين: اكتب عدد الأفراد في كل سعر</h3><div class="grid3">' +
-      RATE_KEYS.map((k) => {
-        const r = numOf(x.period[k[0]]);
-        return '<div class="rate-box"><div class="rn">' + k[1] + '</div><div class="rp">' + (isNaN(r) ? 'غير متاح' : usd(r) + ' / person / night') + '</div>' +
-          '<input class="inp" type="number" min="0" max="50" dir="ltr" data-calcn="adult:' + k[0] + '" value="' + (C.adults[k[0]] || '') + '" placeholder="0"' + (isNaN(r) ? ' disabled' : '') + '></div>';
-      }).join('') + '</div></div>';
-    html += '<div class="card calc-sec calc-form noprint"><h3>3) الأطفال</h3>';
-    if (!(x.room.children || []).length) html += '<div class="muted">مفيش فئات أطفال متسجلة لنوع الغرفة ده، فالحاسبة بتحسب البالغين بس. (سياسة الأطفال في ملاحظات الفندق.)</div>';
-    else {
-      html += '<div class="grid3">' + (x.room.children || []).map((c, ci) => {
-        const u = childUnit(c, x.period, ci);
-        return '<div class="rate-box"><div class="rn" dir="ltr" style="text-align:right">' + esc(c.label || 'Child ' + (ci + 1)) + '</div><div class="rp">' +
-          (isNaN(u) ? 'السعر مش متسجل للفترة دي' : (u === 0 ? 'Free' : usd(u) + ' / child / night')) + (c.max ? ' · max ' + c.max : '') + '</div>' +
-          '<input class="inp" type="number" min="0" max="' + (c.max || 20) + '" dir="ltr" data-calcn="kid:' + ci + '" value="' + (C.kids[ci] || '') + '" placeholder="0"' + (isNaN(u) ? ' disabled' : '') + '></div>';
-      }).join('') + '</div>';
-    }
-    html += '</div>';
+  if (x.hx) {
+    html += '<h3 class="calc-h3 noprint">2) الغرف</h3>' + x.rooms.map((rx, gi) => roomCardHtml(rx, gi, x.rooms.length > 1, x.types)).join('') +
+      '<div class="noprint" style="margin-bottom:16px"><button class="btn-light" data-act="calcAddRoom">' + icon('plus', 15) + ' إضافة غرفة</button></div>';
   }
   html += '<div id="calcResult"></div></div>';
   $('#view').innerHTML = html;
@@ -1223,40 +1459,59 @@ function viewCalc() {
 function renderCalcResult() {
   const el = $('#calcResult'); if (!el) return;
   const x = calcCtx();
-  if (!x.period) { el.innerHTML = '<div class="empty-sm">اختار الفندق ونوع الغرفة والـ Basis والفترة عشان تظهر الحاسبة.</div>'; return; }
-  const r = calcCompute(x);
+  if (!x.hx) { el.innerHTML = '<div class="empty-sm">اختار الفندق وتواريخ الإقامة والغرف عشان تظهر الحاسبة.</div>'; return; }
+  const q = engQuote(x.hx.d, {
+    checkIn: C.checkIn, checkOut: C.checkOut,
+    rooms: x.rooms.map((rx) => ({ ri: rx.ri, occ: rx.cr.occ, kids: rx.cr.kids,
+      ages: Array.from({ length: rx.cr.nKids }, (_, i) => (rx.cr.ages[i] === undefined || rx.cr.ages[i] === '' ? NaN : Number(rx.cr.ages[i]))) }))
+  });
   const d = x.hx.d;
-  const sum = esc(d.nameEn || d.nameAr) + '<br>' + esc(roomTypeOf(x.room)) + ' · ' + esc(roomBasisOf(x.room)) + '<br>Period: ' + esc(periodLabel(x.period)) + ' · ' + x.nights + ' night' + (x.nights === 1 ? '' : 's') +
-    (x.nights > x.autoNights ? '<br><b style="color:#b91c1c">عدد الليالي أكتر من الفترة المختارة، السعر ده بيفترض نفس سعر الفترة طول الإقامة.</b>' : '');
+  const sum = esc(d.nameEn || d.nameAr) + '<br>' + (C.checkIn && C.checkOut && q.nights ? 'Check-in: ' + esc(fmtDate(C.checkIn)) + ' · Check-out: ' + esc(fmtDate(C.checkOut)) + ' · ' + q.nights + ' night' + (q.nights === 1 ? '' : 's') : '');
   let h = '<div class="card calc-res"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><h3>Quotation</h3>' +
     '<button class="btn-light noprint" data-act="printCalc">' + icon('printer', 15) + ' طباعة</button></div><div class="calc-sum">' + sum + '</div>';
-  if (r.lines.length) {
-    h += '<table class="calc-tbl"><thead><tr><th>Item</th><th class="n">Qty</th><th class="n">Rate / night</th><th class="n">Nights</th><th class="n">Amount</th></tr></thead><tbody>' +
-      r.lines.map((l) => '<tr><td>' + esc(l.name) + '</td><td class="n">' + l.q + '</td><td class="n">' + (l.free ? 'Free' : usd(l.u)) + '</td><td class="n">' + l.n + '</td><td class="n">' + usd(l.amt) + '</td></tr>').join('') + '</tbody></table>';
+  const withLines = q.rooms.filter((r) => r.segments.length);
+  if (withLines.length && q.ok) {
+    h += '<table class="calc-tbl"><thead><tr><th>Item</th><th class="n">Qty</th><th class="n">Rate / night</th><th class="n">Nights</th><th class="n">Amount</th></tr></thead><tbody>';
+    q.rooms.forEach((r, gi) => {
+      h += '<tr class="rm"><td colspan="5">Room ' + (gi + 1) + ' — ' + esc(roomTypeOf(r.room)) + ' · ' + esc(roomBasisOf(r.room)) + '</td></tr>';
+      r.segments.forEach((s) => {
+        h += '<tr class="seg"><td colspan="5">' + esc(fmtDate(s.from)) + (s.to !== s.from ? ' – ' + esc(fmtDate(s.to)) : '') + ' · ' + s.nights + ' night' + (s.nights === 1 ? '' : 's') + '</td></tr>';
+        s.items.forEach((l) => { h += '<tr><td>' + esc(l.name) + '</td><td class="n">' + l.qty + '</td><td class="n">' + (l.free ? 'Free' : usd(l.rate)) + '</td><td class="n">' + l.nights + '</td><td class="n">' + usd(l.cents / 100) + '</td></tr>'; });
+      });
+      if (q.rooms.length > 1) h += '<tr class="sub"><td colspan="4">Room ' + (gi + 1) + ' total</td><td class="n">' + usd(r.totalCents / 100) + '</td></tr>';
+    });
+    h += '</tbody></table>';
   }
-  if (r.errs.length) h += r.errs.map((e) => '<div class="calc-err">' + esc(e) + '</div>').join('');
-  if (r.lines.length && !r.errs.length) h += '<div class="calc-total"><span>TOTAL (USD)</span><span class="amt">' + usd(r.total) + '</span></div>';
+  if (q.errors.length) h += '<div class="calc-err-h">محتاج مراجعة — مفيش إجمالي لحد ما يتصلّح:</div>' + q.errors.map((e) => '<div class="calc-err">' + esc(e) + '</div>').join('');
+  if (q.ok) h += '<div class="calc-total"><span>TOTAL (USD)</span><span class="amt">' + usd(q.total) + '</span></div>';
   h += '<div class="calc-note"><div>' + esc(NOTE_EN) + '</div><div>' + esc(NOTE_AR) + '</div></div></div>';
   el.innerHTML = h;
 }
 
-function calcSet(f, v) {
-  const x = calcCtx();
-  if (f === 'region') { C.region = v || 'all'; C.hotelId = ''; C.type = ''; C.basis = ''; C.pi = ''; C.nights = ''; C.kids = {}; }
-  else if (f === 'hotel') { C.hotelId = v; C.type = ''; C.basis = ''; C.pi = ''; C.nights = ''; C.kids = {}; }
-  else if (f === 'type') { C.type = v; C.basis = ''; C.pi = ''; C.nights = ''; C.kids = {}; }
-  else if (f === 'basis') { C.basis = v; C.pi = ''; C.nights = ''; C.kids = {}; }
-  else if (f === 'pi') { C.pi = v === '' ? '' : parseInt(v, 10); C.nights = ''; }
+function calcSet(f, v, gi) {
+  const cr = C.rooms[gi] || C.rooms[0];
+  if (f === 'region') { C.region = v || 'all'; C.hotelId = ''; C.rooms = [newCR()]; }
+  else if (f === 'hotel') { C.hotelId = v; C.rooms = [newCR()]; }
+  else if (f === 'checkIn') { C.checkIn = v; }
+  else if (f === 'checkOut') { C.checkOut = v; }
+  else if (f === 'type') { cr.type = v; cr.basis = ''; cr.nKids = 0; cr.ages = []; cr.kids = {}; }
+  else if (f === 'basis') { cr.basis = v; cr.nKids = 0; cr.ages = []; cr.kids = {}; }
+  else if (f === 'occ') { cr.occ = v; }
+  else if (f === 'nKids') { cr.nKids = parseInt(v, 10) || 0; cr.ages = cr.ages.slice(0, cr.nKids); }
   viewCalc();
 }
-document.addEventListener('change', (e) => { const f = e.target.dataset && e.target.dataset.calc; if (f) calcSet(f, e.target.value); });
+document.addEventListener('change', (e) => { const f = e.target.dataset && e.target.dataset.calc; if (f) calcSet(f, e.target.value, Number(e.target.dataset.gi) || 0); });
 document.addEventListener('input', (e) => {
   const f = e.target.dataset && e.target.dataset.calcn; if (!f) return;
-  let n = parseInt(e.target.value, 10); if (isNaN(n) || n < 0) n = 0;
-  const max = parseInt(e.target.max, 10); if (max && n > max) { n = max; e.target.value = n; }
-  if (f === 'nights') C.nights = n >= 1 ? n : '';
-  else if (f.indexOf('adult:') === 0) C.adults[f.slice(6)] = n;
-  else if (f.indexOf('kid:') === 0) C.kids[parseInt(f.slice(4), 10)] = n;
+  const cr = C.rooms[Number(e.target.dataset.gi) || 0]; if (!cr) return;
+  if (f.indexOf('age:') === 0) {
+    let n = parseFloat(e.target.value); if (!isNaN(n) && n > 17.99) { n = 17.99; e.target.value = n; }
+    cr.ages[parseInt(f.slice(4), 10)] = e.target.value === '' || isNaN(n) || n < 0 ? '' : String(n);
+  } else {
+    let n = parseInt(e.target.value, 10); if (isNaN(n) || n < 0) n = 0;
+    const max = parseInt(e.target.max, 10); if (max && n > max) { n = max; e.target.value = n; }
+    if (f.indexOf('kid:') === 0) cr.kids[parseInt(f.slice(4), 10)] = n;
+  }
   renderCalcResult();
 });
 
@@ -1469,10 +1724,14 @@ document.addEventListener('click', async (e) => {
     }
     case 'addRoom': { const h = selectedHotel(); h.data.rooms.push(emptyRoom()); renderEditor(); refreshChrome(); break; }
     case 'delRoom': { const h = selectedHotel(); h.data.rooms.splice(ri, 1); renderEditor(); refreshChrome(); break; }
-    case 'addChild': { const h = selectedHotel(); h.data.rooms[ri].children.push({ label: '', mode: 'pct', base: 'double', max: 0 }); renderEditor(); refreshChrome(); break; }
+    case 'addChild': { const h = selectedHotel(); h.data.rooms[ri].children.push({ label: '', mode: 'pct', base: 'double', max: 0, ageFrom: '', ageTo: '', pos: '' }); renderEditor(); refreshChrome(); break; }
+    case 'addStop': { const h = selectedHotel(); const r = h.data.rooms[ri]; r.stopSales = r.stopSales || []; r.stopSales.push({ from: '', to: '' }); renderEditor(); refreshChrome(); break; }
+    case 'delStop': { const h = selectedHotel(); h.data.rooms[ri].stopSales.splice(si, 1); renderEditor(); refreshChrome(); break; }
     case 'delChild': { const h = selectedHotel(), r = h.data.rooms[ri], ci = Number(el.dataset.ci); r.children.splice(ci, 1); r.periods.forEach((p) => { (p.ch || []).splice(ci, 1); }); renderEditor(); refreshChrome(); break; }
     case 'refresh': refreshData(); break;
     case 'printCalc': window.print(); break;
+    case 'calcAddRoom': C.rooms.push(newCR()); viewCalc(); break;
+    case 'calcDelRoom': if (C.rooms.length > 1) { C.rooms.splice(Number(el.dataset.gi), 1); viewCalc(); } break;
     case 'print': fitReport(); window.print(); break;
     case 'addPeriod': { const h = selectedHotel(); h.data.rooms[ri].periods.push(emptyPeriod()); renderEditor(); refreshChrome(); break; }
     case 'delPeriod': { const h = selectedHotel(); h.data.rooms[ri].periods.splice(pi, 1); renderEditor(); refreshChrome(); break; }
