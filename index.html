@@ -85,7 +85,7 @@ table.tbl{width:100%;border-collapse:collapse}
 .small{font-size:12px}
 #toasts{position:fixed;top:76px;left:50%;transform:translateX(-50%);z-index:90;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none}
 .toast{background:var(--navy);color:#fff;padding:10px 18px;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.25);font-weight:600;max-width:90vw}
-.toast.err{background:#b91c1c}.toast.ok{background:var(--green)}
+.toast.err{background:#b91c1c}.toast.info{background:#1e3a8a;color:#fff}.toast.ok{background:var(--green)}
 #busy{position:fixed;inset:0;background:rgba(248,250,252,.6);z-index:80;display:grid;place-items:center}
 .spinner{width:42px;height:42px;border:4px solid #cbd5e1;border-top-color:var(--amber);border-radius:50%;animation:sp .8s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
@@ -206,6 +206,7 @@ table.tbl{width:100%;border-collapse:collapse}
 .rate-box .rn{font-weight:700;font-size:13px}
 .rate-box .rp{color:var(--muted);font-size:12px;margin-bottom:6px;direction:ltr;text-align:right}
 .calc-res{padding:20px 22px;margin-bottom:24px}
+.calc-actions{display:flex;gap:8px;flex-wrap:wrap}.btn-wa{display:inline-flex;align-items:center;gap:6px;background:#25d366;color:#fff;border:0;border-radius:10px;padding:8px 14px;font-weight:700;cursor:pointer;font-family:inherit}.btn-wa:hover{background:#1ebe5b}.btn-wa svg{width:17px;height:17px;fill:#fff}
 .calc-res h3{margin:0 0 4px;font-size:17px;font-weight:800}
 .calc-sum{color:var(--muted);font-size:12.5px;margin-bottom:12px;line-height:1.8;direction:ltr;text-align:left}
 .calc-tbl{width:100%;border-collapse:collapse;direction:ltr;font-size:13.5px}
@@ -341,7 +342,7 @@ const ACTION_AR = {
   'user.create': 'إضافة مستخدم', 'user.update': 'تعديل مستخدم', 'user.password': 'تغيير كلمة مرور', 'user.delete': 'حذف مستخدم', undo: 'تراجع'
 };
 const ICONS = {
-  plus: 'M12 5v14M5 12h14', trash: 'M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6',
+  plus: 'M12 5v14M5 12h14', download: 'M12 3v12M7 10l5 5 5-5M4 21h16', trash: 'M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6',
   pencil: 'M4 20l4-1 11-11-3-3L5 16l-1 4zM14 6l3 3', grip: 'M9 6h.01M9 12h.01M9 18h.01M15 6h.01M15 12h.01M15 18h.01',
   up: 'M6 15l6-6 6 6', down: 'M6 9l6 6 6-6',
   db: 'M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6',
@@ -1214,6 +1215,7 @@ const dayMs = (x) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(x || ''); retu
 const periodDays = (p) => { const a = dayMs(p.from), b = dayMs(p.to); return isNaN(a) || isNaN(b) || b < a ? 1 : Math.round((b - a) / 86400000) + 1; };
 const periodLabel = (p) => (p.from && p.to ? fmtDate(p.from) + ' – ' + fmtDate(p.to) : (fmtDate(p.from || p.to) || '—'));
 const RATE_KEYS = [['single', 'Single'], ['double', 'Double P/P'], ['triple', 'Triple P/P']];
+const WA_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.2 2.2 2.2 0 0 0 .1-1.2c0-.1-.2-.2-.5-.3z"/></svg>';
 const NOTE_EN = 'Note: These prices do not include Sea View, gala dinners, or any other extras.';
 const NOTE_AR = 'ملحوظة: هذه الأسعار لا تشمل Sea View ولا الحفلات ولا أي إضافات أخرى.';
 
@@ -1369,7 +1371,7 @@ function engQuote(hotel, req) {
 /* ENGINE:END */
 
 const newCR = () => ({ type: '', basis: '', qty: { single: 0, double: 0, triple: 0 }, nKids: 0, ages: [], kids: {} });
-const C = { region: 'all', hotelId: '', checkIn: '', checkOut: '', rooms: [newCR()] };
+const C = { region: 'all', hotelId: '', checkIn: '', checkOut: '', rooms: [newCR()], agent: '', last: null };   // كله في الذاكرة بس، مفيش تخزين
 const roomTypeOf = (r) => r.typeEn || r.typeAr || '—';
 const roomBasisOf = (r) => r.basis || '—';
 const uniq = (a) => Array.from(new Set(a));
@@ -1458,7 +1460,8 @@ function viewCalc() {
   let html = '<div class="page-pad calc">' + brandStrip() + '<div class="page-head noprint"><h2>' + icon('building') + ' حاسبة أسعار</h2></div>' +
     '<div class="card calc-sec calc-form noprint"><h3>1) الفندق وتواريخ الإقامة</h3><div class="grid3">' +
     '<label class="f"><span>المنطقة</span><select data-calc="region">' + selOpts(regionOpts, C.region, 'كل المناطق').replace('<option value="">كل المناطق</option>', '') + '</select></label>' +
-    '<label class="f"><span>الفندق</span><select data-calc="hotel" dir="ltr">' + selOpts(x.hotels.map((y) => [y.h.id, y.d.nameEn || y.d.nameAr]), C.hotelId, '— اختار الفندق —') + '</select></label><div></div>' +
+    '<label class="f"><span>الفندق</span><select data-calc="hotel" dir="ltr">' + selOpts(x.hotels.map((y) => [y.h.id, y.d.nameEn || y.d.nameAr]), C.hotelId, '— اختار الفندق —') + '</select></label>' +
+    '<label class="f"><span>اسم الـ Agent <span class="muted small">(بيطلع في الـ PDF بس، مش بيتسجل)</span></span><input class="inp" data-calcn="agent" maxlength="60" autocomplete="off" value="' + esc(C.agent) + '" placeholder="اكتب اسمك"></label>' +
     '<label class="f"><span>تاريخ الوصول (Check-in)</span><input class="inp" type="date" dir="ltr" data-calc="checkIn" value="' + esc(C.checkIn) + '"' + (x.hx ? '' : ' disabled') + '></label>' +
     '<label class="f"><span>تاريخ المغادرة (Check-out)</span><input class="inp" type="date" dir="ltr" data-calc="checkOut" value="' + esc(C.checkOut) + '" min="' + esc(C.checkIn) + '"' + (x.hx ? '' : ' disabled') + '></label>' +
     '<div class="f"><span>عدد الليالي</span><div class="nights-box" dir="ltr">' + (x.nights || '—') + '</div></div>' +
@@ -1482,9 +1485,10 @@ function renderCalcResult() {
       ages: Array.from({ length: rx.cr.nKids }, (_, i) => (rx.cr.ages[i] === undefined || rx.cr.ages[i] === '' ? NaN : Number(rx.cr.ages[i]))) }))
   });
   const d = x.hx.d;
+  C.last = { q: q, d: d, x: x };
   const sum = esc(d.nameEn || d.nameAr) + '<br>' + (C.checkIn && C.checkOut && q.nights ? 'Check-in: ' + esc(fmtDate(C.checkIn)) + ' · Check-out: ' + esc(fmtDate(C.checkOut)) + ' · ' + q.nights + ' night' + (q.nights === 1 ? '' : 's') : '');
   let h = '<div class="card calc-res"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><h3>Quotation</h3>' +
-    '<button class="btn-light noprint" data-act="printCalc">' + icon('printer', 15) + ' طباعة</button></div><div class="calc-sum">' + sum + '</div>';
+    (q.ok ? '<div class="calc-actions noprint"><button class="btn-wa" data-act="calcWa">' + WA_ICON + ' واتساب</button><button class="btn-light" data-act="calcPdf">' + icon('download', 15) + ' PDF</button><button class="btn-light" data-act="printCalc">' + icon('printer', 15) + ' طباعة</button></div>' : '') + '</div><div class="calc-sum">' + sum + '</div>';
   const withLines = q.rooms.filter((r) => r.segments.length);
   if (withLines.length && q.ok) {
     h += '<table class="calc-tbl"><thead><tr><th>Item</th><th class="n">Qty</th><th class="n">Rate / night</th><th class="n">Nights</th><th class="n">Amount</th></tr></thead><tbody>';
@@ -1504,6 +1508,247 @@ function renderCalcResult() {
   el.innerHTML = h;
 }
 
+/* ===================== المرحلة ج: PDF / واتساب / طباعة (من غير مكتبات خارجية ومن غير تخزين) ===================== */
+const QIMG = {};
+[['np', LOGO_NP], ['tc', LOGO_TC]].forEach((x) => { const im = new Image(); im.src = x[1].src; QIMG[x[0]] = im; });
+const Q_FONT = '"Segoe UI", Tahoma, Arial, sans-serif';
+const qIsRtl = (s) => /[֐-ࣿיִ-ﻼ]/.test(s);
+const qMoney = (c) => '$' + (c / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+function qText(ctx, s, x, y, o) {
+  o = o || {}; s = String(s == null ? '' : s);
+  ctx.font = (o.b ? '700 ' : '400 ') + (o.sz || 22) + 'px ' + Q_FONT;
+  ctx.fillStyle = o.c || '#0f172a'; ctx.textAlign = o.al || 'left'; ctx.textBaseline = 'alphabetic';
+  ctx.direction = qIsRtl(s) ? 'rtl' : 'ltr';
+  if (o.max && ctx.measureText(s).width > o.max) { while (s.length > 1 && ctx.measureText(s + '…').width > o.max) s = s.slice(0, -1); s += '…'; }
+  ctx.fillText(s, x, y);
+}
+function qRect(ctx, x, y, w, h, fill, r) {
+  ctx.fillStyle = fill; ctx.beginPath();
+  if (r && ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h);
+  ctx.fill();
+}
+
+// ملخص الغرف من اختيارات الموظف (للـ PDF ورسالة الواتساب)
+function qRoomInfo(rx) {
+  const cr = rx.cr, parts = [];
+  ENG_RATES.slice().reverse().forEach((k) => { const n = cr.qty[k[0]] || 0; if (n) parts.push(n + ' × ' + k[0][0].toUpperCase() + k[0].slice(1)); });
+  const pax = ENG_RATES.reduce((a, k) => a + (cr.qty[k[0]] || 0) * ENG_OCC[k[0]], 0);
+  const ages = cr.ages.slice(0, cr.nKids).filter((a) => a !== '' && a !== undefined);
+  const legacyKids = Object.keys(cr.kids).reduce((a, k) => a + (cr.kids[k] || 0), 0);
+  let kids = '';
+  if (ages.length) kids = 'Children ages: ' + ages.join(', ');
+  else if (legacyKids) kids = 'Children: ' + legacyKids;
+  return { occ: parts.join(' + ') + (pax ? ' (' + pax + ' adult' + (pax === 1 ? '' : 's') + ')' : ''), kids: kids };
+}
+
+// بيرسم الـ Proforma على صفحات A4 (canvas) — بيرجّع مصفوفة canvases
+function quoteCanvases(L) {
+  const W = 1240, H = 1754, M = 80, R = W - M, pages = [];
+  let ctx, y;
+  const newPage = (first) => {
+    const c = document.createElement('canvas'); c.width = W; c.height = H; pages.push(c);
+    ctx = c.getContext('2d'); qRect(ctx, 0, 0, W, H, '#ffffff');
+    y = M;
+    if (!first) { qText(ctx, 'PROFORMA · ' + L.hotel + ' (continued)', M, y + 20, { sz: 20, c: '#64748b', max: R - M }); y += 50; }
+  };
+  const need = (h) => { if (y + h > H - 110) { newPage(false); tableHead(); } };
+  const COL = { qty: 760, rate: 935, nights: 1010, amt: R - 14 };
+  const tableHead = () => {
+    qRect(ctx, M, y, R - M, 46, '#0f172a', 6);
+    const o = { sz: 19, b: true, c: '#ffffff' };
+    qText(ctx, 'Item', M + 14, y + 30, o); qText(ctx, 'Qty', COL.qty, y + 30, Object.assign({ al: 'center' }, o));
+    qText(ctx, 'Rate / night', COL.rate, y + 30, Object.assign({ al: 'right' }, o)); qText(ctx, 'Nights', COL.nights, y + 30, Object.assign({ al: 'center' }, o));
+    qText(ctx, 'Amount', COL.amt, y + 30, Object.assign({ al: 'right' }, o));
+    y += 46;
+  };
+  newPage(true);
+  // اللوجوهات
+  const lh = 110; let lx = W / 2;
+  const sz = (im, meta) => ({ w: Math.round(lh * meta.w / meta.h), h: lh, ok: im.complete && im.naturalWidth });
+  const a = sz(QIMG.np, LOGO_NP), b = sz(QIMG.tc, LOGO_TC), gap = 50, tot = a.w + gap + b.w;
+  lx = (W - tot) / 2;
+  if (a.ok) ctx.drawImage(QIMG.np, lx, y, a.w, a.h);
+  qRect(ctx, lx + a.w + gap / 2 - 1, y + 15, 2, lh - 30, '#cbd5e1');
+  if (b.ok) ctx.drawImage(QIMG.tc, lx + a.w + gap, y, b.w, b.h);
+  y += lh + 62;
+  qText(ctx, 'PROFORMA', W / 2, y, { sz: 46, b: true, al: 'center' }); y += 40;
+  qText(ctx, 'حاسبة أسعار · Price Quotation', W / 2, y, { sz: 22, c: '#64748b', al: 'center' }); y += 26;
+  qText(ctx, 'Issued: ' + L.issued, W / 2, y + 6, { sz: 18, c: '#94a3b8', al: 'center' }); y += 36;
+  // بيانات الإقامة
+  const info = [['Hotel', L.hotel]];
+  if (L.hotelAr) info.push(['', L.hotelAr]);
+  info.push(['Check-in', L.checkIn], ['Check-out', L.checkOut], ['Nights', String(L.nights)]);
+  if (L.agent) info.push(['Agent', L.agent]);
+  const ih = 24 + info.length * 38;
+  qRect(ctx, M, y, R - M, ih, '#f1f5f9', 10);
+  info.forEach((r, i) => {
+    const yy = y + 44 + i * 38;
+    if (r[0]) qText(ctx, r[0], M + 24, yy, { sz: 21, c: '#64748b' });
+    qText(ctx, r[1], M + 200, yy, { sz: 22, b: r[0] === 'Hotel' || r[0] === 'Agent', max: R - M - 230 });
+  });
+  y += ih + 30;
+  tableHead();
+  L.rooms.forEach((rm, gi) => {
+    need(rm.kids ? 96 : 64);
+    qRect(ctx, M, y, R - M, rm.kids ? 84 : 52, '#e2e8f0');
+    qText(ctx, 'Room ' + (gi + 1) + ' — ' + rm.type + ' · ' + rm.basis, M + 14, y + 34, { sz: 21, b: true, max: 640 });
+    qText(ctx, rm.occ, COL.amt, y + 34, { sz: 19, al: 'right', c: '#334155', max: 420 });
+    if (rm.kids) qText(ctx, rm.kids, M + 14, y + 68, { sz: 18, c: '#475569' });
+    y += rm.kids ? 84 : 52;
+    rm.segs.forEach((s) => {
+      need(44 + 40);
+      qRect(ctx, M, y, R - M, 40, s.bg || '#f8fafc');
+      qText(ctx, s.label, M + 14, y + 27, { sz: 18, b: true, c: '#334155' });
+      y += 40;
+      s.items.forEach((it) => {
+        need(40);
+        qText(ctx, it.name, M + 14, y + 27, { sz: 19, max: 560 });
+        qText(ctx, String(it.qty), COL.qty, y + 27, { sz: 19, al: 'center' });
+        qText(ctx, it.free ? 'Free' : it.rate, COL.rate, y + 27, { sz: 19, al: 'right' });
+        qText(ctx, String(it.nights), COL.nights, y + 27, { sz: 19, al: 'center' });
+        qText(ctx, it.amt, COL.amt, y + 27, { sz: 19, al: 'right', b: true });
+        qRect(ctx, M, y + 39, R - M, 1, '#e2e8f0');
+        y += 40;
+      });
+    });
+    if (L.rooms.length > 1) {
+      need(46);
+      qText(ctx, 'Room ' + (gi + 1) + ' total', COL.nights, y + 31, { sz: 19, b: true, al: 'right' });
+      qText(ctx, rm.total, COL.amt, y + 31, { sz: 20, b: true, al: 'right' });
+      y += 46;
+    }
+  });
+  need(140);
+  y += 18;
+  qRect(ctx, M, y, R - M, 76, '#0f172a', 10);
+  qText(ctx, 'TOTAL (USD)', M + 24, y + 49, { sz: 26, b: true, c: '#ffffff' });
+  qText(ctx, L.total, R - 24, y + 51, { sz: 34, b: true, c: '#f59e0b', al: 'right' });
+  y += 110;
+  need(130);
+  [[NOTE_EN, 'left'], [NOTE_AR, 'right'], ['Rates are per person per night × persons in the room. Proforma — not a booking confirmation.', 'left']].forEach((n) => {
+    qText(ctx, n[0], n[1] === 'right' ? R : M, y, { sz: 18, c: '#64748b', al: n[1], max: R - M }); y += 32;
+  });
+  pages.forEach((c, i) => {
+    const x = c.getContext('2d');
+    qRect(x, M, H - 80, R - M, 1, '#cbd5e1');
+    qText(x, 'Nile Plaza Tours · Toscana Travel', M, H - 48, { sz: 17, c: '#94a3b8' });
+    qText(x, 'Page ' + (i + 1) + ' / ' + pages.length, R, H - 48, { sz: 17, c: '#94a3b8', al: 'right' });
+  });
+  return pages;
+}
+
+// ملف PDF بسيط مكتوب يدوي: كل صفحة = صورة JPEG بحجم A4
+function pdfFromCanvases(cs) {
+  const enc = new TextEncoder(), parts = [], offs = [];
+  let len = 0;
+  const push = (x) => { const b = typeof x === 'string' ? enc.encode(x) : x; parts.push(b); len += b.length; };
+  const obj = (id, body, stream) => {
+    offs[id] = len; push(id + ' 0 obj\n' + body);
+    if (stream) { push('\nstream\n'); push(stream); push('\nendstream'); }
+    push('\nendobj\n');
+  };
+  push('%PDF-1.4\n%âãÏÓ\n');
+  const n = cs.length, kids = cs.map((_, i) => (3 + i * 3) + ' 0 R').join(' ');
+  obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
+  obj(2, '<< /Type /Pages /Kids [' + kids + '] /Count ' + n + ' >>');
+  cs.forEach((c, i) => {
+    const pid = 3 + i * 3, cid = pid + 1, iid = pid + 2;
+    const bin = atob(c.toDataURL('image/jpeg', 0.9).split(',')[1]);
+    const jpg = new Uint8Array(bin.length); for (let k = 0; k < bin.length; k++) jpg[k] = bin.charCodeAt(k);
+    const content = 'q 595.28 0 0 841.89 0 0 cm /Im0 Do Q';
+    obj(pid, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 ' + iid + ' 0 R >> >> /Contents ' + cid + ' 0 R >>');
+    obj(cid, '<< /Length ' + content.length + ' >>', enc.encode(content));
+    obj(iid, '<< /Type /XObject /Subtype /Image /Width ' + c.width + ' /Height ' + c.height + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + jpg.length + ' >>', jpg);
+  });
+  const total = 3 + n * 3, xref = len;
+  let x = 'xref\n0 ' + total + '\n0000000000 65535 f \n';
+  for (let i = 1; i < total; i++) x += String(offs[i]).padStart(10, '0') + ' 00000 n \n';
+  push(x + 'trailer\n<< /Size ' + total + ' /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF\n');
+  return new Blob(parts, { type: 'application/pdf' });
+}
+
+// بيجهّز بيانات آخر Quotation سليم (null لو مفيش إجمالي)
+function quoteLayout() {
+  const Lq = C.last; if (!Lq || !Lq.q.ok) return null;
+  const { q, d, x } = Lq, now = new Date(), p2 = (n) => String(n).padStart(2, '0');
+  return {
+    hotel: d.nameEn || d.nameAr, hotelAr: d.nameEn && d.nameAr ? d.nameAr : '',
+    checkIn: fmtDate(C.checkIn), checkOut: fmtDate(C.checkOut), nights: q.nights, agent: (C.agent || '').trim(),
+    issued: p2(now.getDate()) + '/' + p2(now.getMonth() + 1) + '/' + now.getFullYear() + ' ' + p2(now.getHours()) + ':' + p2(now.getMinutes()),
+    total: qMoney(Math.round(q.total * 100)),
+    rooms: q.rooms.map((r, gi) => {
+      const info = qRoomInfo(x.rooms[gi]);
+      return {
+        type: roomTypeOf(r.room), basis: roomBasisOf(r.room), occ: info.occ, kids: info.kids, total: qMoney(r.totalCents),
+        segs: r.segments.map((s) => {
+          const c = perColor(s);
+          return {
+            bg: c ? c[2] : '', label: fmtDate(s.from) + (s.to !== s.from ? ' – ' + fmtDate(s.to) : '') + ' · ' + s.nights + ' night' + (s.nights === 1 ? '' : 's'),
+            items: s.items.map((l) => ({ name: l.name, qty: l.qty, free: l.free, rate: qMoney(Math.round(l.rate * 100)), nights: l.nights, amt: qMoney(l.cents) }))
+          };
+        })
+      };
+    })
+  };
+}
+
+function quoteText(L) {
+  const lines = ['*PROFORMA – Price Quotation*', 'Hotel: ' + L.hotel, 'Check-in: ' + L.checkIn + ' · Check-out: ' + L.checkOut + ' · ' + L.nights + ' night' + (L.nights === 1 ? '' : 's')];
+  L.rooms.forEach((r, i) => { lines.push('Room ' + (i + 1) + ': ' + r.type + ' · ' + r.basis + ' — ' + r.occ + (r.kids ? ' · ' + r.kids : '') + (L.rooms.length > 1 ? ' = ' + r.total : '')); });
+  lines.push('*TOTAL: ' + L.total + ' (USD)*');
+  if (L.agent) lines.push('Agent: ' + L.agent);
+  return lines.join('\n');
+}
+
+function quoteFileName(L) {
+  const clean = (s) => String(s).replace(/[^A-Za-z0-9؀-ۿ]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'Hotel';
+  return 'Proforma-' + clean(L.hotel) + '-' + (C.checkIn || '') + '.pdf';
+}
+
+function downloadBlob(blob, name) {
+  const u = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(u), 60000);
+}
+const isMobileDevice = () => /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform));
+
+async function calcExport(kind) {
+  const L = quoteLayout();
+  if (!L) { toast('مفيش Quotation كامل — صلّح الأخطاء الأول', 'err'); return; }
+  if (!L.agent && kind !== 'print') toast('ملحوظة: خانة اسم الـ Agent فاضية', 'info');
+  const pages = quoteCanvases(L);
+  if (kind === 'print') {
+    const f = document.createElement('iframe');
+    f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
+    document.body.appendChild(f);
+    const doc = f.contentDocument;
+    doc.open(); doc.write('<!doctype html><html><head><title>Proforma</title><style>@page{size:A4;margin:0}html,body{margin:0}img{display:block;width:210mm;height:297mm;page-break-after:always}img:last-child{page-break-after:auto}</style></head><body>' +
+      pages.map((c) => '<img src="' + c.toDataURL('image/jpeg', 0.9) + '">').join('') + '</body></html>'); doc.close();
+    const go = () => { f.contentWindow.focus(); f.contentWindow.print(); setTimeout(() => f.remove(), 60000); };
+    const imgs = Array.from(doc.images); let left = imgs.length;
+    if (!left) go(); else imgs.forEach((im) => { if (im.complete) { if (!--left) go(); } else im.onload = im.onerror = () => { if (!--left) go(); }; });
+    return;
+  }
+  const blob = pdfFromCanvases(pages), name = quoteFileName(L);
+  if (kind === 'pdf') { downloadBlob(blob, name); toast('اتحمّل الـ PDF: ' + name, 'ok'); return; }
+  // واتساب
+  const text = quoteText(L);
+  if (isMobileDevice()) {
+    const file = typeof File === 'function' ? new File([blob], name, { type: 'application/pdf' }) : null;
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], text: text }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+    }
+    downloadBlob(blob, name);
+    window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener');
+    toast('اتحمّل الـ PDF — ابعته كملف في محادثة الواتساب', 'info');
+    return;
+  }
+  downloadBlob(blob, name);
+  window.open('https://web.whatsapp.com/send?text=' + encodeURIComponent(text), '_blank', 'noopener');
+  toast('اتحمّل الـ PDF، واتفتح واتساب ويب بالملخص — اختار العميل واسحب الملف على المحادثة', 'info');
+}
+
 function calcSet(f, v, gi) {
   const cr = C.rooms[gi] || C.rooms[0];
   if (f === 'region') { C.region = v || 'all'; C.hotelId = ''; C.rooms = [newCR()]; }
@@ -1518,6 +1763,7 @@ function calcSet(f, v, gi) {
 document.addEventListener('change', (e) => { const f = e.target.dataset && e.target.dataset.calc; if (f) calcSet(f, e.target.value, Number(e.target.dataset.gi) || 0); });
 document.addEventListener('input', (e) => {
   const f = e.target.dataset && e.target.dataset.calcn; if (!f) return;
+  if (f === 'agent') { C.agent = e.target.value.slice(0, 60); return; }
   const cr = C.rooms[Number(e.target.dataset.gi) || 0]; if (!cr) return;
   if (f.indexOf('age:') === 0) {
     let n = parseFloat(e.target.value); if (!isNaN(n) && n > 17.99) { n = 17.99; e.target.value = n; }
@@ -1745,7 +1991,9 @@ document.addEventListener('click', async (e) => {
     case 'delStop': { const h = selectedHotel(); h.data.rooms[ri].stopSales.splice(si, 1); renderEditor(); refreshChrome(); break; }
     case 'delChild': { const h = selectedHotel(), r = h.data.rooms[ri], ci = Number(el.dataset.ci); r.children.splice(ci, 1); r.periods.forEach((p) => { (p.ch || []).splice(ci, 1); }); renderEditor(); refreshChrome(); break; }
     case 'refresh': refreshData(); break;
-    case 'printCalc': window.print(); break;
+    case 'printCalc': calcExport('print'); break;
+    case 'calcPdf': calcExport('pdf'); break;
+    case 'calcWa': calcExport('wa'); break;
     case 'calcAddRoom': C.rooms.push(newCR()); viewCalc(); break;
     case 'calcDelRoom': if (C.rooms.length > 1) { C.rooms.splice(Number(el.dataset.gi), 1); viewCalc(); } break;
     case 'print': fitReport(); window.print(); break;
