@@ -175,6 +175,7 @@ table.tbl{width:100%;border-collapse:collapse}
 .rt th{background:#e2e8f0;border:1.5px solid #475569;padding:5px 8px;font-weight:700;text-align:right;font-family:'Segoe UI',Arial,sans-serif;font-size:12px}
 .rt td{border:1.5px solid #475569;padding:5px 8px;vertical-align:middle}
 .rt td.c{text-align:center;font-variant-numeric:tabular-nums}
+.rt td.d{white-space:nowrap}
 .rt td.b{font-weight:700;font-family:'Segoe UI',Arial,sans-serif}
 .rt .t-en{font-weight:700;font-family:'Segoe UI',Arial,sans-serif}
 .rt .t-ar{font-size:11px;color:#64748b}
@@ -214,7 +215,7 @@ table.tbl{width:100%;border-collapse:collapse}
 .calc-total{display:flex;justify-content:space-between;align-items:center;direction:ltr;background:var(--navy);color:#fff;border-radius:8px;padding:12px 16px;margin-top:10px;font-weight:800}
 .calc-total .amt{font-size:24px;color:var(--amber)}
 .calc-note{margin-top:12px;padding:10px 14px;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;color:#92400e;font-size:13px;line-height:1.8}
-.occ-box{cursor:pointer}.occ-box.on{border-color:var(--navy);box-shadow:0 0 0 2px var(--navy) inset}.occ-box.off{opacity:.55;cursor:not-allowed}.occ-box input{vertical-align:middle}
+.occ-box.off{opacity:.55}
 .calc-note div:first-child{direction:ltr;text-align:left;font-weight:700}
 .calc-room{border-inline-start:4px solid var(--navy)}
 .calc-h3{margin:4px 0 10px;font-size:15px;font-weight:800}
@@ -237,6 +238,7 @@ table.tbl{width:100%;border-collapse:collapse}
 .swatches{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin-top:8px}
 .sw{width:26px;height:26px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #94a3b8;padding:0;position:relative}
 .sw.on{box-shadow:0 0 0 2px var(--navy)}
+.sw.sm{width:17px;height:17px;border-width:1.5px}.psw{display:flex;flex-wrap:wrap;gap:4px;max-width:118px}.ptable tr[style] td{padding-top:5px;padding-bottom:5px}
 .sw.none{background:linear-gradient(135deg,#fff 44%,#ef4444 44%,#ef4444 56%,#fff 56%)}
 .sw.none.on::after{color:#0f172a}
 .sw.on::after{content:"✓";color:#fff;font-size:14px;font-weight:800;position:absolute;inset:0;display:grid;place-items:center;line-height:1}
@@ -319,6 +321,13 @@ const SEC_COLORS = [ // [key, اسم, لون الخط/العنوان (غامق)�
   ['slate', 'رمادي', '#334155', '#e2e8f0', '#64748b'],
   ['none', 'بدون لون (none)', '#0f172a', 'transparent', '#94a3b8']   // الاختيار الثامن وهو الافتراضي
 ];
+const PER_COLORS = [ // [key, اسم, لون الخلفية في التقرير/المحرر, لون النقطة]
+  ['yellow', 'أصفر', '#fef08a', '#eab308'], ['green', 'أخضر', '#bbf7d0', '#22c55e'], ['blue', 'أزرق', '#bfdbfe', '#3b82f6'],
+  ['pink', 'وردي', '#fbcfe8', '#ec4899'], ['orange', 'برتقالي', '#fed7aa', '#f97316'], ['violet', 'بنفسجي', '#ddd6fe', '#8b5cf6'],
+  ['cyan', 'سماوي', '#a5f3fc', '#06b6d4'], ['red', 'أحمر', '#fecaca', '#ef4444']
+];
+const perColor = (p) => PER_COLORS.find((c) => c[0] === (p && p.color));
+const perBg = (p) => { const c = perColor(p); return c ? ' style="background:' + c[2] + '"' : ''; };
 const secColor = (s) => SEC_COLORS.find((c) => c[0] === (s && s.color)) || SEC_COLORS[SEC_COLORS.length - 1];
 const secStyle = (c) => '--fg:' + c[2] + ';--bg:' + c[3] + ';--bul:' + c[4];
 const KID_MODES = [['free', 'مجاني (Free)'], ['pct', 'نسبة % من سعر بالغ'], ['fixed', 'مبلغ ثابت $']];
@@ -390,6 +399,7 @@ function norm(d) {
     (r.stopSales || []).slice(0, 40).forEach((s) => { const f = t1(s && s.from), t = t1(s && s.to); if (f && t) stops.push({ from: f, to: t }); });
     (r.periods || []).forEach((p) => {
       const q = { from: t1(p.from), to: t1(p.to), single: pr(p.single), double: pr(p.double), triple: pr(p.triple) };
+      if (perColor(p)) q.color = p.color;
       if (kids.length) { const ch = kids.map((k, i) => numOnly((p.ch || [])[i])); if (ch.some((x) => x !== '')) q.ch = ch; }
       if (q.from || q.to || q.single || q.double || q.triple || q.ch) periods.push(q);
     });
@@ -745,14 +755,15 @@ function editorHtml(h) {
       fld('نوع الغرفة (عربي)', 'data.rooms.' + ri + '.typeAr', r.typeAr, { max: 100 }) +
       fld('Basis', 'data.rooms.' + ri + '.basis', r.basis, { max: 100, dir: 'ltr', list: 'basisList', ph: 'Soft All Inclusive' }) + '</div>' +
       roomControlsHtml(r, ri) + overlapWarnHtml(r) +
-      '<div class="hint" style="margin:4px 0 6px">الأسعار هنا = <b>سعر الفرد في الليلة</b>. الحاسبة بتضربها في عدد أفراد الغرفة: Single × 1، Double × 2، Triple × 3.</div>' + '<table class="ptable"><thead><tr><th>من</th><th>إلى</th><th>Single $</th><th>Double P/P $</th><th>Triple P/P $</th><th></th></tr></thead><tbody>';
+      '<div class="hint" style="margin:4px 0 6px">الأسعار هنا = <b>سعر الفرد في الليلة</b>. الحاسبة بتضربها في عدد أفراد الغرفة: Single × 1، Double × 2، Triple × 3.</div>' + '<table class="ptable"><thead><tr><th>من</th><th>إلى</th><th>Single $</th><th>Double P/P $</th><th>Triple P/P $</th><th>لون الفترة</th><th></th></tr></thead><tbody>';
     r.periods.forEach((p, pi) => {
       const b = 'data.rooms.' + ri + '.periods.' + pi + '.';
-      html += '<tr><td><input class="inp" type="date" dir="ltr" data-bind="' + b + 'from" value="' + esc(p.from) + '"></td>' +
+      html += '<tr' + perBg(p) + '><td><input class="inp" type="date" dir="ltr" data-bind="' + b + 'from" value="' + esc(p.from) + '"></td>' +
         '<td><input class="inp" type="date" dir="ltr" data-bind="' + b + 'to" value="' + esc(p.to) + '"></td>' +
         '<td><input class="inp" dir="ltr" inputmode="decimal" maxlength="30" placeholder="0" data-type="price" data-bind="' + b + 'single" value="' + esc(p.single) + '"></td>' +
         '<td><input class="inp" dir="ltr" inputmode="decimal" maxlength="30" placeholder="0" data-type="price" data-bind="' + b + 'double" value="' + esc(p.double) + '"></td>' +
         '<td><input class="inp" dir="ltr" inputmode="decimal" maxlength="30" placeholder="0" data-type="price" data-bind="' + b + 'triple" value="' + esc(p.triple) + '"></td>' +
+        '<td><div class="psw">' + [['', 'بدون لون']].concat(PER_COLORS).map((c) => '<button type="button" class="sw sm' + (c[0] ? '' : ' none') + ((p.color || '') === c[0] ? ' on' : '') + '"' + (c[0] ? ' style="background:' + c[3] + '"' : '') + ' title="' + c[1] + '" aria-label="' + c[1] + '" data-act="perColor" data-ri="' + ri + '" data-pi="' + pi + '" data-c="' + c[0] + '"></button>').join('') + '</div></td>' +
         '<td><button class="icon-btn danger" data-act="delPeriod" data-ri="' + ri + '" data-pi="' + pi + '" title="حذف الفترة">' + icon('x', 15) + '</button></td></tr>';
     });
     html += '</tbody></table><button class="btn-light" data-act="addPeriod" data-ri="' + ri + '">' + icon('plus', 14) + ' فترة / تواريخ</button>' + kidsHtml(r, ri) + '</div>';
@@ -1003,7 +1014,7 @@ function hotelReportHtml(h) {
   if (d.caseByCase) {
     html += '<div class="hr-cbc" dir="auto">' + esc(d.caseByCaseText || 'Case By Case') + '</div>';
   } else if (d.rooms.length) {
-    html += '<table class="rt"><thead><tr><th>Type of Room</th><th>Basis</th><th>Dates</th><th>Single</th><th>Double P/P</th><th>Triple P/P</th></tr></thead><tbody>';
+    html += '<table class="rt"><thead><tr><th>Type of Room</th><th>Basis</th><th>From</th><th>To</th><th>Single</th><th>Double P/P</th><th>Triple P/P</th></tr></thead><tbody>';
     d.rooms.forEach((r) => {
       const per = r.periods.length ? r.periods : [{ from: '', to: '', single: '', double: '', triple: '' }];
       per.forEach((p, i) => {
@@ -1012,8 +1023,9 @@ function hotelReportHtml(h) {
           html += '<td rowspan="' + per.length + '"><div class="t-en" dir="auto">' + esc(r.typeEn || r.typeAr) + '</div>' + (r.typeEn && r.typeAr ? '<div class="t-ar">' + esc(r.typeAr) + '</div>' : '') + '</td>' +
             '<td rowspan="' + per.length + '" class="c b" dir="auto">' + esc(r.basis || dash) + '</td>';
         }
-        const dates = p.from && p.to ? fmtDate(p.from) + ' – ' + fmtDate(p.to) : fmtDate(p.from || p.to);
-        html += '<td class="c" dir="ltr">' + esc(dates || dash) + '</td><td class="c" dir="ltr">' + esc(fmtPrice(p.single)) + '</td><td class="c" dir="ltr">' + esc(fmtPrice(p.double)) + '</td><td class="c" dir="ltr">' + esc(fmtPrice(p.triple)) + '</td></tr>';
+        const bg = perBg(p);
+        html += '<td class="c d"' + bg + ' dir="ltr">' + esc(p.from ? fmtDate(p.from) : dash) + '</td><td class="c d"' + bg + ' dir="ltr">' + esc(p.to ? fmtDate(p.to) : dash) + '</td>' +
+          '<td class="c"' + bg + ' dir="ltr">' + esc(fmtPrice(p.single)) + '</td><td class="c"' + bg + ' dir="ltr">' + esc(fmtPrice(p.double)) + '</td><td class="c"' + bg + ' dir="ltr">' + esc(fmtPrice(p.triple)) + '</td></tr>';
       });
     });
     html += '</tbody></table>';
@@ -1259,10 +1271,11 @@ function engRoom(hotel, g, gi, days) {
   const room = (hotel.rooms || [])[g.ri];
   if (!room) { err('اختار نوع الغرفة والـ Basis'); return out; }
   out.room = room;
-  const occ = ENG_OCC[g.occ] ? g.occ : '';
-  const adults = occ ? ENG_OCC[occ] : 0;
-  out.adults = adults; out.occ = occ;
-  if (!occ) err('اختار إشغال الغرفة (Single / Double / Triple)');
+  // عدد الغرف لكل إشغال: البالغين = عدد الغرف × أفراد الغرفة (Single 1، Double 2، Triple 3)
+  const rq = {}; let nRooms = 0, adults = 0;
+  ENG_RATES.forEach((k) => { const q = Math.min(50, Math.max(0, parseInt((g.qty || {})[k[0]], 10) || 0)); rq[k[0]] = q; nRooms += q; adults += q * ENG_OCC[k[0]]; });
+  out.adults = adults; out.nRooms = nRooms; out.qty = rq;
+  if (!nRooms) err('اكتب عدد الغرف (Single / Double / Triple)');
 
   const cats = room.children || [];
   let assigned = [], legacy = [], kids = 0, kidsOk = true;
@@ -1281,8 +1294,9 @@ function engRoom(hotel, g, gi, days) {
     });
   }
   out.kids = kids;
+  if (kids && nRooms > 1) err('سياسة الأطفال بتتحسب لكل غرفة لوحدها: خلّي الغرفة اللي فيها أطفال في كارت لوحدها (عدد غرف = 1)، ودوس «إضافة غرفة» لباقي الغرف');
   if (hotel.adultOnly && kids) err('الفندق ده للكبار فقط — مفيش أطفال');
-  if (room.maxAdults && adults > room.maxAdults) err('عدد البالغين (' + adults + ') أكتر من أقصى سعة للغرفة (' + room.maxAdults + ')');
+  if (room.maxAdults) ENG_RATES.forEach((k) => { if (rq[k[0]] && ENG_OCC[k[0]] > room.maxAdults) err(ENG_OCC_NAME[k[0]] + ' (' + ENG_OCC[k[0]] + ' أفراد) أكتر من أقصى سعة للغرفة (' + room.maxAdults + ' بالغين)'); });
   if (room.maxChildren && kids > room.maxChildren) err('عدد الأطفال (' + kids + ') أكتر من أقصى سعة للغرفة (' + room.maxChildren + ')');
 
   // ليلة ليلة: كل ليلة بسعر الفترة اللي بتقع فيها
@@ -1302,17 +1316,18 @@ function engRoom(hotel, g, gi, days) {
   if (overN.length) err('فترات أسعار متداخلة في ' + overN.length + ' ليلة، أولها ' + engDmy(overN[0]) + ' — راجع بيانات الفندق');
 
   segs.forEach((s) => {
-    const seg = { from: s.from, to: s.to, nights: s.nights, items: [], cents: 0 }, p = s.p;
+    const seg = { from: s.from, to: s.to, nights: s.nights, items: [], cents: 0, color: s.p.color || '' }, p = s.p;
     const where = engDmy(s.from) + ' – ' + engDmy(s.to);
     const add = (name, qty, rate, free) => {
       const unit = engCents(rate) / 100, cents = engCents(qty * unit * s.nights);
       seg.items.push({ name: name, qty: qty, rate: unit, nights: s.nights, cents: cents, free: !!free }); seg.cents += cents;
     };
-    if (occ) {
-      const r = engNum(p[occ]);
-      if (isNaN(r)) err('سعر ' + ENG_OCC_NAME[occ] + ' مش متاح في فترة ' + where);
-      else add(ENG_OCC_NAME[occ] + ' · ' + adults + ' pax (rate per person)', adults, r, false);
-    }
+    ENG_RATES.forEach((k) => {
+      const q = rq[k[0]]; if (!q) return;
+      const r = engNum(p[k[0]]), pax = q * ENG_OCC[k[0]];
+      if (isNaN(r)) err('سعر ' + ENG_OCC_NAME[k[0]] + ' مش متاح في فترة ' + where);
+      else add(q + ' × ' + ENG_OCC_NAME[k[0]] + ' = ' + pax + ' pax (rate per person)', pax, r, false);
+    });
     if (kidsOk) {
       assigned.forEach((a) => {
         const c = cats[a.ci], u = engKidUnit(c, p, a.ci);
@@ -1329,7 +1344,7 @@ function engRoom(hotel, g, gi, days) {
   return out;
 }
 
-// req = { checkIn, checkOut, rooms: [{ ri, occ:'single'|'double'|'triple', ages:[], kids:{ci:q} }] } — كل عنصر = غرفة واحدة
+// req = { checkIn, checkOut, rooms: [{ ri, qty:{single,double,triple} (عدد الغرف), ages:[], kids:{ci:q} }] }
 function engQuote(hotel, req) {
   const res = { errors: [], rooms: [], nights: 0, days: [], totalCents: 0, total: 0, ok: false };
   const a = engMs(req.checkIn), b = engMs(req.checkOut);
@@ -1353,7 +1368,7 @@ function engQuote(hotel, req) {
 }
 /* ENGINE:END */
 
-const newCR = () => ({ type: '', basis: '', occ: '', nKids: 0, ages: [], kids: {} });
+const newCR = () => ({ type: '', basis: '', qty: { single: 0, double: 0, triple: 0 }, nKids: 0, ages: [], kids: {} });
 const C = { region: 'all', hotelId: '', checkIn: '', checkOut: '', rooms: [newCR()] };
 const roomTypeOf = (r) => r.typeEn || r.typeAr || '—';
 const roomBasisOf = (r) => r.basis || '—';
@@ -1391,7 +1406,7 @@ function catSummary(c) {
   return (c.label || 'Child') + age + pos + ' → ' + kidModeTxt(c);
 }
 
-const OCC_NOTE = 'الأسعار المسجلة = سعر الفرد في الليلة. كل كارت = غرفة واحدة: Single = فرد، Double = فردين، Triple = 3 أفراد، والسيستم بيضرب السعر في عدد أفراد الغرفة. لو عندك أكتر من غرفة دوس «إضافة غرفة».';
+const OCC_NOTE = 'الأسعار المسجلة = سعر الفرد في الليلة. اكتب عدد الغرف جنب كل إشغال: Single = فرد، Double = فردين، Triple = 3 أفراد، والسيستم بيضرب في عدد الأفراد تلقائيًا (مثال: 7 أفراد = 2 Triple + 1 Single). الغرفة اللي فيها أطفال تتحط في كارت لوحدها بـ «إضافة غرفة».';
 function selOpts(list, cur, ph) {
   return '<option value="">' + ph + '</option>' + list.map((o) => '<option value="' + esc(o[0]) + '"' + (String(o[0]) === String(cur) ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join('');
 }
@@ -1407,12 +1422,13 @@ function roomCardHtml(x, gi, many, types) {
   const arr = C.checkIn ? room.periods.filter((p) => engCovers(p, C.checkIn)) : [];
   const p0 = arr.length === 1 ? arr[0] : null;
   h += '<div class="calc-note occ-note" style="margin:10px 0 0">' + esc(OCC_NOTE) + '</div>';
-  h += '<h4 class="calc-h4">إشغال الغرفة (Occupancy)' + (p0 ? ' <span class="muted small">(الأسعار المعروضة لليلة الوصول، وبتتغير حسب الفترة)</span>' : '') + '</h4><div class="grid3">' +
+  h += '<h4 class="calc-h4">عدد الغرف حسب الإشغال' + (p0 ? ' <span class="muted small">(الأسعار المعروضة لليلة الوصول، وبتتغير حسب الفترة)</span>' : '') + '</h4><div class="grid3">' +
     ENG_RATES.map((k) => {
-      const r = p0 ? engNum(p0[k[0]]) : NaN, n = ENG_OCC[k[0]], off = p0 && isNaN(r);
-      return '<label class="rate-box occ-box' + (cr.occ === k[0] ? ' on' : '') + (off ? ' off' : '') + '"><div class="rn"><input type="radio" name="occ' + gi + '" data-calc="occ" data-gi="' + gi + '" value="' + k[0] + '"' + (cr.occ === k[0] ? ' checked' : '') + (off ? ' disabled' : '') + '> ' + ENG_OCC_NAME[k[0]] + '</div>' +
-        '<div class="rp">' + n + (n === 1 ? ' فرد بالغ' : ' أفراد بالغين') + '</div>' +
-        '<div class="rp" dir="ltr">' + (p0 ? (off ? 'غير متاح' : usd(r) + ' × ' + n + ' = ' + usd(engCents(r) / 100 * n) + ' / night') : '&nbsp;') + '</div></label>';
+      const r = p0 ? engNum(p0[k[0]]) : NaN, n = ENG_OCC[k[0]], off = p0 && isNaN(r), q = cr.qty[k[0]] || 0;
+      return '<div class="rate-box occ-box' + (off ? ' off' : '') + '"><div class="rn">' + ENG_OCC_NAME[k[0]] + ' <span class="muted small">(' + n + (n === 1 ? ' فرد' : ' أفراد') + ' في الغرفة)</span></div>' +
+        '<div class="rp" dir="ltr">' + (p0 ? (off ? 'غير متاح' : usd(r) + ' × ' + n + ' = ' + usd(engCents(r) / 100 * n) + ' / room / night') : '&nbsp;') + '</div>' +
+        '<label class="f" style="margin-top:6px"><span>عدد الغرف</span><input class="inp" type="number" min="0" max="50" dir="ltr" data-calcn="qty:' + k[0] + '" data-gi="' + gi + '" value="' + (q || '') + '" placeholder="0"' + (off ? ' disabled' : '') + '></label>' +
+        '<div class="rp" id="pax' + gi + k[0] + '">' + (q ? '= ' + (q * n) + ' أفراد' : '') + '</div></div>';
     }).join('') + '</div>';
   const cats = room.children || [];
   h += '<h4 class="calc-h4">الأطفال</h4>';
@@ -1462,7 +1478,7 @@ function renderCalcResult() {
   if (!x.hx) { el.innerHTML = '<div class="empty-sm">اختار الفندق وتواريخ الإقامة والغرف عشان تظهر الحاسبة.</div>'; return; }
   const q = engQuote(x.hx.d, {
     checkIn: C.checkIn, checkOut: C.checkOut,
-    rooms: x.rooms.map((rx) => ({ ri: rx.ri, occ: rx.cr.occ, kids: rx.cr.kids,
+    rooms: x.rooms.map((rx) => ({ ri: rx.ri, qty: rx.cr.qty, kids: rx.cr.kids,
       ages: Array.from({ length: rx.cr.nKids }, (_, i) => (rx.cr.ages[i] === undefined || rx.cr.ages[i] === '' ? NaN : Number(rx.cr.ages[i]))) }))
   });
   const d = x.hx.d;
@@ -1475,7 +1491,7 @@ function renderCalcResult() {
     q.rooms.forEach((r, gi) => {
       h += '<tr class="rm"><td colspan="5">Room ' + (gi + 1) + ' — ' + esc(roomTypeOf(r.room)) + ' · ' + esc(roomBasisOf(r.room)) + '</td></tr>';
       r.segments.forEach((s) => {
-        h += '<tr class="seg"><td colspan="5">' + esc(fmtDate(s.from)) + (s.to !== s.from ? ' – ' + esc(fmtDate(s.to)) : '') + ' · ' + s.nights + ' night' + (s.nights === 1 ? '' : 's') + '</td></tr>';
+        h += '<tr class="seg"><td colspan="5"' + perBg(s) + '>' + esc(fmtDate(s.from)) + (s.to !== s.from ? ' – ' + esc(fmtDate(s.to)) : '') + ' · ' + s.nights + ' night' + (s.nights === 1 ? '' : 's') + '</td></tr>';
         s.items.forEach((l) => { h += '<tr><td>' + esc(l.name) + '</td><td class="n">' + l.qty + '</td><td class="n">' + (l.free ? 'Free' : usd(l.rate)) + '</td><td class="n">' + l.nights + '</td><td class="n">' + usd(l.cents / 100) + '</td></tr>'; });
       });
       if (q.rooms.length > 1) h += '<tr class="sub"><td colspan="4">Room ' + (gi + 1) + ' total</td><td class="n">' + usd(r.totalCents / 100) + '</td></tr>';
@@ -1496,7 +1512,6 @@ function calcSet(f, v, gi) {
   else if (f === 'checkOut') { C.checkOut = v; }
   else if (f === 'type') { cr.type = v; cr.basis = ''; cr.nKids = 0; cr.ages = []; cr.kids = {}; }
   else if (f === 'basis') { cr.basis = v; cr.nKids = 0; cr.ages = []; cr.kids = {}; }
-  else if (f === 'occ') { cr.occ = v; }
   else if (f === 'nKids') { cr.nKids = parseInt(v, 10) || 0; cr.ages = cr.ages.slice(0, cr.nKids); }
   viewCalc();
 }
@@ -1511,6 +1526,7 @@ document.addEventListener('input', (e) => {
     let n = parseInt(e.target.value, 10); if (isNaN(n) || n < 0) n = 0;
     const max = parseInt(e.target.max, 10); if (max && n > max) { n = max; e.target.value = n; }
     if (f.indexOf('kid:') === 0) cr.kids[parseInt(f.slice(4), 10)] = n;
+    else if (f.indexOf('qty:') === 0) { cr.qty[f.slice(4)] = n; const pe = document.getElementById('pax' + (Number(e.target.dataset.gi) || 0) + f.slice(4)); if (pe) pe.textContent = n ? '= ' + (n * ENG_OCC[f.slice(4)]) + ' أفراد' : ''; }
   }
   renderCalcResult();
 });
@@ -1736,6 +1752,7 @@ document.addEventListener('click', async (e) => {
     case 'addPeriod': { const h = selectedHotel(); h.data.rooms[ri].periods.push(emptyPeriod()); renderEditor(); refreshChrome(); break; }
     case 'delPeriod': { const h = selectedHotel(); h.data.rooms[ri].periods.splice(pi, 1); renderEditor(); refreshChrome(); break; }
     case 'addSection': { const h = selectedHotel(); h.data.sections.push({ title: '', items: [], color: 'none' }); renderEditor(); refreshChrome(); break; }
+    case 'perColor': { const h = selectedHotel(), p = h.data.rooms[ri].periods[pi]; if (el.dataset.c) p.color = el.dataset.c; else delete p.color; renderEditor(); refreshChrome(); break; }
     case 'secColor': { const h = selectedHotel(); h.data.sections[si].color = el.dataset.c; renderEditor(); refreshChrome(); break; }
     case 'lang': setLang(el.dataset.l); break;
     case 'delSection': { const h = selectedHotel(); h.data.sections.splice(si, 1); renderEditor(); refreshChrome(); break; }
